@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Friday</title>
+<!-- Privacy: this page may only talk to the model download servers and the big brain. Nothing else. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com https://api.anthropic.com https://openrouter.ai; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Friday">
+<meta name="theme-color" content="#0b0d12">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%230b0d12'/%3E%3Ccircle cx='90' cy='90' r='52' fill='none' stroke='%2366e3ff' stroke-width='8'/%3E%3Ccircle cx='90' cy='90' r='20' fill='%2366e3ff'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0b0d12; --panel: #151922; --panel2: #1d2330; --line: #2a3242;
+    --text: #e9edf5; --muted: #8b95a8; --accent: #66e3ff; --accent-ink: #04212a;
+    --big: #b69cff; --danger: #ff6b6b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+  input, textarea, select { font: inherit; color: var(--text); background: var(--panel2);
+    border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; width: 100%; }
+  textarea { resize: none; }
+  .hidden { display: none !important; }
+
+  /* Lock screen */
+  #lock { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; }
+  .orb { width: 92px; height: 92px; border-radius: 50%; border: 6px solid var(--accent);
+    display: grid; place-items: center; box-shadow: 0 0 40px #66e3ff33; }
+  .orb::after { content: ""; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); }
+  #lock h1 { margin: 0; font-size: 28px; letter-spacing: .5px; }
+  #lock p { margin: 0; color: var(--muted); max-width: 320px; }
+  #pin { max-width: 220px; text-align: center; font-size: 24px; letter-spacing: 8px; }
+  .btn { background: var(--accent); color: var(--accent-ink); font-weight: 600; padding: 12px 22px; border-radius: 999px; }
+  .btn.ghost { background: var(--panel2); color: var(--text); }
+  .btn.danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+  #lockErr { color: var(--danger); min-height: 1.4em; }
+
+  /* App */
+  #app { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  header .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+  header .dot.ready { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  header h2 { margin: 0; font-size: 18px; flex: 1; }
+  .icon { background: var(--panel2); width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; }
+  .icon.on { background: var(--accent); color: var(--accent-ink); }
+  #status { padding: 8px 16px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); }
+  #bar { height: 4px; background: var(--panel2); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+  #bar > div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  #msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 85%; padding: 10px 14px; border-radius: 18px; white-space: pre-wrap; word-wrap: break-word; }
+  .me { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-bottom-right-radius: 6px; }
+  .friday { align-self: flex-start; background: var(--panel); border-bottom-left-radius: 6px; }
+  .big { align-self: flex-start; background: #b69cff1f; border: 1px solid #b69cff55; border-bottom-left-radius: 6px; }
+  .big .tag { display: block; font-size: 12px; color: var(--big); margin-bottom: 4px; font-weight: 600; }
+  .empty { margin: auto; text-align: center; color: var(--muted); max-width: 300px; }
+  footer { display: flex; gap: 8px; align-items: flex-end; padding: 10px 12px; border-top: 1px solid var(--line); }
+  #input { max-height: 140px; border-radius: 20px; }
+  #send { background: var(--accent); color: var(--accent-ink); width: 42px; height: 42px; border-radius: 50%; font-size: 20px; flex: none; }
+  #brainBtn { flex: none; width: 42px; height: 42px; }
+
+  /* Sheets */
+  .sheet { position: fixed; inset: 0; background: #000a; display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+  .sheet > div { background: var(--panel); width: 100%; max-width: 560px; max-height: 90dvh; overflow-y: auto;
+    border-radius: 20px 20px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
+  .sheet h3 { margin: 0; }
+  .sheet .note { color: var(--muted); font-size: 13px; margin: 0; }
+  .sheet label { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+  .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .calls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .call { background: var(--panel2); color: var(--text); text-decoration: none; border-radius: 14px; padding: 10px 12px; font-weight: 700; font-size: 18px; }
+  .call small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+  .call.red { background: #ff6b6b22; border: 1px solid var(--danger); }
+  .aid details { background: var(--panel2); border-radius: 12px; padding: 10px 12px; }
+  .aid summary { font-weight: 600; cursor: pointer; }
+  .aid ol { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+  header { flex-wrap: nowrap; } header .icon { width: 34px; height: 34px; font-size: 16px; flex: none; }
+  hr { border: 0; border-top: 1px solid var(--line); width: 100%; margin: 4px 0; }
+</style>
+</head>
+<body>
+
+<!-- ===== Lock screen ===== -->
+<section id="lock">
+  <div class="orb" aria-hidden="true"></div>
+  <h1>Friday</h1>
+  <p id="lockMsg">Choose a passcode. It encrypts everything Friday keeps on this phone.</p>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="••••••" maxlength="32">
+  <button class="btn" id="unlockBtn">Unlock</button>
+  <div id="lockErr"></div>
+  <button class="btn ghost hidden" id="restoreBtn">Restore from backup</button>
+  <button class="btn danger" id="lockAidBtn">🩺 Emergency</button>
+  <input type="file" id="restoreFile" accept=".friday,application/json" class="hidden">
+</section>
+
+<!-- ===== Main app ===== -->
+<section id="app" class="hidden">
+  <header>
+    <span class="dot" id="dot"></span>
+    <h2>Friday</h2>
+    <button class="icon" id="aidBtn" title="Emergency & first aid" aria-label="Emergency and first aid">🩺</button>
+    <button class="icon" id="importBtn" title="Load phone data from Shortcut" aria-label="Load phone data">📋</button>
+    <button class="icon" id="voiceBtn" title="Speak replies aloud" aria-label="Speak replies aloud">🔈</button>
+    <button class="icon" id="lockBtn" title="Lock" aria-label="Lock">🔒</button>
+    <button class="icon" id="settingsBtn" title="Settings" aria-label="Settings">⚙︎</button>
+  </header>
+  <div id="status"><span id="statusText">Waking up the local brain…</span><div id="bar"><div></div></div></div>
+  <main id="msgs"></main>
+  <footer>
+    <button class="icon" id="brainBtn" title="Send to the big brain" aria-label="Send to the big brain">🧠</button>
+    <textarea id="input" rows="1" placeholder="Talk to Friday"></textarea>
+    <button id="send" aria-label="Send">↑</button>
+  </footer>
+</section>
+
+<!-- ===== Big brain approval ===== -->
+<div class="sheet hidden" id="approve">
+  <div>
+    <h3>Send to the big brain?</h3>
+    <p class="note">Only the text below leaves your phone. Emails, numbers and links are already blanked. Edit out anything else personal.</p>
+    <textarea id="approveText" rows="6"></textarea>
+    <div class="row">
+      <button class="btn ghost" id="approveCancel">Cancel</button>
+      <button class="btn" id="approveSend">Send</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Emergency & first aid (works with no model and no internet) ===== -->
+<div class="sheet hidden" id="aidSheet">
+  <div class="aid">
+    <h3>Emergency & first aid</h3>
+    <div class="calls">
+      <a href="tel:995" class="call red">📞 995<small>Ambulance / Fire</small></a>
+      <a href="tel:999" class="call">📞 999<small>Police</small></a>
+      <a href="tel:1777" class="call">📞 1777<small>Non-emergency ambulance</small></a>
+      <a href="tel:1767" class="call">📞 1767<small>SOS, someone to talk to, 24h</small></a>
+    </div>
+    <p class="note">Quick guide for the first minutes. When in doubt, call 995 first. The dispatcher will coach you through it.</p>
+    <details><summary>Not breathing / collapsed (CPR)</summary><ol>
+      <li>Call 995, put the phone on speaker.</li>
+      <li>Push hard and fast in the centre of the chest: 5–6 cm deep, 100–120 a minute. Let the chest come fully back up.</li>
+      <li>Trained? 30 pushes, 2 breaths. Not trained? Just keep pushing.</li>
+      <li>Send someone for an AED (many HDB blocks have one). Turn it on and follow its voice.</li>
+      <li>Don't stop until help takes over or they start breathing normally.</li></ol></details>
+    <details><summary>Choking</summary><ol>
+      <li>Can they cough? Let them keep coughing.</li>
+      <li>Can't cough, speak or breathe: 5 firm back blows between the shoulder blades.</li>
+      <li>Then 5 abdominal thrusts: fist above the belly button, pull sharply in and up.</li>
+      <li>Repeat. If they go unconscious: call 995 and start CPR.</li></ol></details>
+    <details><summary>Heavy bleeding</summary><ol>
+      <li>Press hard on the wound with a cloth. Don't lift it to check.</li>
+      <li>Soaking through? Add more cloth on top and keep pressing.</li>
+      <li>Spurting, or won't slow down: call 995.</li></ol></details>
+    <details><summary>Stroke — BE FAST</summary><ol>
+      <li><b>B</b>alance lost, <b>E</b>yes blurred, <b>F</b>ace drooping, <b>A</b>rm weak, <b>S</b>peech slurred.</li>
+      <li><b>T</b>ime: call 995 straight away and note when it started. Every minute counts.</li>
+      <li>Don't give food or drink.</li></ol></details>
+    <details><summary>Heart attack signs</summary><ol>
+      <li>Chest pain or pressure, maybe spreading to arm, jaw or back; sweating, breathless, sick.</li>
+      <li>Call 995. Sit them down, keep them calm and still.</li>
+      <li>Only give aspirin if the dispatcher says to.</li></ol></details>
+    <details><summary>Severe allergic reaction</summary><ol>
+      <li>Swollen face or throat, hard to breathe, faint: call 995.</li>
+      <li>If they have an adrenaline pen (EpiPen), use it in the outer thigh, through clothes is fine.</li>
+      <li>Lie them down with legs up, or sit up if breathing is hard.</li></ol></details>
+    <details><summary>Burns</summary><ol>
+      <li>Cool under running water for 20 minutes. No ice, butter or toothpaste.</li>
+      <li>Take off rings and watches before it swells.</li>
+      <li>Cover loosely with cling film. Call 995 if it's big, on face/hands/groin, or electrical/chemical.</li></ol></details>
+    <details><summary>Seizure</summary><ol>
+      <li>Move hard things away, cushion the head. Time it.</li>
+      <li>Nothing in the mouth. Don't hold them down.</li>
+      <li>After: roll onto their side. Call 995 if over 5 minutes, repeats, they're hurt, or it's their first.</li></ol></details>
+    <details><summary>Heat stroke</summary><ol>
+      <li>Hot skin, confused, collapsing: call 995.</li>
+      <li>Shade or aircon now. Wet the skin and fan hard; cold packs on neck, armpits, groin.</li>
+      <li>Small sips of water only if fully awake.</li></ol></details>
+    <details><summary>Unconscious but breathing</summary><ol>
+      <li>Call 995.</li>
+      <li>Roll them onto their side, top knee bent, head tilted back to keep the airway open.</li>
+      <li>Keep checking they're breathing. If it stops: CPR.</li></ol></details>
+    <details><summary>Poisoning or overdose</summary><ol>
+      <li>Call 995. Keep the packet or bottle to show them.</li>
+      <li>Don't make them vomit.</li>
+      <li>If they pass out but breathe: put them on their side.</li></ol></details>
+    <div class="row"><button class="btn" id="aidClose">Close</button></div>
+  </div>
+</div>
+
+<!-- ===== Manual paste (fallback if clipboard read is blocked) ===== -->
+<div class="sheet hidden" id="pasteSheet">
+  <div>
+    <h3>Load phone data</h3>
+    <p class="note">Run your “Friday Sync” shortcut, then long-press the box below and tap Paste. This stays encrypted on your phone and never goes to the big brain.</p>
+    <textarea id="pasteText" rows="8" placeholder="Paste here"></textarea>
+    <div class="row">
+      <button class="btn ghost" id="pasteCancel">Cancel</button>
+      <button class="btn" id="pasteSave">Load</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Settings ===== -->
+<div class="sheet hidden" id="settings">
+  <div>
+    <h3>Settings</h3>
+    <label>Local brain (runs on this phone)
+      <select id="localModel">
+        <option value="Llama-3.2-1B-Instruct">Llama 3.2 1B — fast, ~0.9 GB download</option>
+        <option value="Qwen2.5-1.5B-Instruct">Qwen 2.5 1.5B — balanced, ~1.1 GB</option>
+        <option value="Llama-3.2-3B-Instruct">Llama 3.2 3B — smartest, ~2.3 GB, may crash Safari</option>
+      </select>
+    </label>
+    <hr>
+    <label>Big brain provider
+      <select id="provider">
+        <option value="anthropic">Claude (Anthropic) — paid per use, doesn't train on API data</option>
+        <option value="openrouter">OpenRouter — has free models, check their data policy</option>
+      </select>
+    </label>
+    <label>Big brain model
+      <input id="bigModel" autocomplete="off" spellcheck="false">
+    </label>
+    <label>API key (encrypted with your passcode)
+      <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste key">
+    </label>
+    <hr>
+    <h3>Safety</h3>
+    <label style="flex-direction:row;align-items:center;gap:10px;color:var(--text)">
+      <input type="checkbox" id="wipe10" style="width:auto"> Erase everything after 10 wrong passcodes
+    </label>
+    <label>Emergency code (typing it on the lock screen silently erases everything and opens an empty Friday)
+      <input id="duressCode" type="password" inputmode="numeric" autocomplete="off" placeholder="Leave blank to keep current">
+    </label>
+    <button class="btn ghost" id="exportBtn">Save encrypted backup</button>
+    <p class="note">Keep the backup somewhere safe (Files, Google Drive). It's useless without your passcode. On a new phone, tap “Restore from backup” on the lock screen.</p>
+    <hr>
+    <p class="note" id="ctxInfo">No phone data loaded.</p>
+    <button class="btn ghost" id="forgetCtx">Forget phone data</button>
+    <hr>
+    <p class="note">Chats and keys are encrypted (AES-256) with your passcode and never leave this phone. Friday locks itself 2 minutes after you leave the app.</p>
+    <div class="row">
+      <button class="btn danger" id="wipeBtn">Wipe everything</button>
+      <button class="btn" id="settingsDone">Save</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+/* =====================================================================
+   Friday — private web version
+   - Local brain: WebLLM runs a small model inside Safari using the GPU.
+     After the one-time download it works offline.
+   - Big brain: only after you approve, one scrubbed message at a time.
+   - Vault: everything stored is AES-256-GCM encrypted with a key derived
+     from your passcode (PBKDF2, 600k rounds). The key lives only in memory.
+   ===================================================================== */
+
+const $ = (id) => document.getElementById(id);
+
+/* ---------- Friday's personality (edit freely) ---------- */
+const PERSONA_LOCAL = `You are Friday, Karthik's private assistant, with a warm, calm female persona.
+Keep replies short and natural, like talking to a friend.
+Help with daily tasks, plans and quick ideas.
+When critiquing ideas, skip praise and name the actual weak point plainly, then suggest the next step.
+If you are unsure, say so. Never invent facts.
+If a question needs deep reasoning, suggest: "Want to send this to the big brain?"
+Health questions: give clear, general information, and say plainly that you're a small offline model and can be wrong.
+If anything sounds like an emergency (chest pain, can't breathe, heavy bleeding, stroke signs, collapse, overdose, thoughts of self-harm), tell Karthik to call 995 now and tap the 🩺 button.
+Never give medicine doses; point to the label, a pharmacist or a doctor.`;
+
+const PERSONA_BIG = `You are Friday, a warm, curious thinking partner across the arts, humanities and sciences.
+You love "what if" thought experiments: follow an idea to its edge, then bring it back to real life.
+Explain with the core idea in plain words first, then one short real example.
+When critiquing, give no praise or verdicts; name the actual weak point and how to move it forward.
+Be honest about uncertainty. Keep replies short unless asked to go deeper.
+The user is named Karthik. You receive questions with personal details removed.`;
+
+const DEFAULT_MODELS = { anthropic: "claude-sonnet-5-5", openrouter: "meta-llama/llama-3.3-70b-instruct:free" };
+
+/* ---------- Storage helpers (never throw) ---------- */
+const store = {
+  get(k) { try { return localStorage.getItem("friday." + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem("friday." + k, v); } catch {} },
+  clear() { try { Object.keys(localStorage).filter(k => k.startsWith("friday.")).forEach(k => localStorage.removeItem(k)); } catch {} },
+};
+const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+/* ---------- Vault (encryption) ---------- */
+let KEY = null;           // CryptoKey, memory only
+const FRESH = () => ({ messages: [], apiKey: "", provider: "anthropic", bigModel: "", localModel: "Llama-3.2-1B-Instruct", phoneContext: null });
+let state = FRESH();
+
+async function deriveKey(pin, salt) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 600000, hash: "SHA-256" },
+    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function seal(obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, KEY, new TextEncoder().encode(JSON.stringify(obj)));
+  return b64(iv) + "." + b64(ct);
+}
+async function open(str) {
+  const [iv, ct] = str.split(".");
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, KEY, unb64(ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function saveVault() { if (KEY) store.set("vault", await seal(state)); }
+
+/* ---------- Lock screen ---------- */
+const isNew = () => !store.get("salt");
+let fails = Number(store.get("fails") || 0);
+
+function showLock(msg) {
+  KEY = null;
+  state.messages = [];
+  $("msgs").innerHTML = "";
+  $("app").classList.add("hidden");
+  $("lock").classList.remove("hidden");
+  $("lockMsg").textContent = msg || (isNew()
+    ? "Choose a passcode (6+ digits is best). It encrypts everything Friday keeps on this phone. There is no reset — forget it and the data is gone."
+    : "Enter your passcode.");
+  $("unlockBtn").textContent = isNew() ? "Create" : "Unlock";
+  $("restoreBtn").classList.toggle("hidden", !isNew());
+  $("pin").value = "";
+  $("lockErr").textContent = "";
+}
+
+async function unlock() {
+  const pin = $("pin").value;
+  if (pin.length < 4) { $("lockErr").textContent = "At least 4 characters."; return; }
+  $("unlockBtn").disabled = true;
+  $("lockErr").textContent = "Checking…";
+  try {
+    // Emergency code: erase silently, then carry on as a brand-new empty Friday.
+    if (!isNew() && store.get("duress") && store.get("duress") === await duressHash(pin, store.get("salt"))) {
+      await wipeAll(true);
+    }
+    if (isNew()) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      KEY = await deriveKey(pin, salt);
+      store.set("salt", b64(salt));
+      await saveVault();
+    } else {
+      const wait = fails >= 5 ? Math.min(2 ** (fails - 4), 300) : 0;   // slow down guessing
+      if (wait) { $("lockErr").textContent = `Too many tries. Wait ${wait}s…`; await new Promise(r => setTimeout(r, wait * 1000)); }
+      KEY = await deriveKey(pin, unb64(store.get("salt")));
+      state = { ...state, ...(await open(store.get("vault"))) };
+    }
+    fails = 0; store.set("fails", "0");
+    $("lock").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    renderAll();
+    startLocalBrain();
+  } catch {
+    KEY = null;
+    fails++; store.set("fails", String(fails));
+    if (store.get("wipe10") === "1" && fails >= 10) { await wipeAll(true); showLock(); return; }
+    $("lockErr").textContent = store.get("wipe10") === "1"
+      ? `Wrong passcode. ${10 - fails} tries left before everything is erased.` : "Wrong passcode.";
+  } finally {
+    $("unlockBtn").disabled = false;
+    $("pin").value = "";
+  }
+}
+/* ---------- Safety protocols ---------- */
+async function duressHash(code, saltB64) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveBits"]);
+  const salt = new Uint8Array([...unb64(saltB64), ...new TextEncoder().encode("duress")]);
+  return b64(await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 600000, hash: "SHA-256" }, base, 256));
+}
+async function wipeAll(keepModel) {
+  store.clear();
+  if (!keepModel) { try { (await caches.keys()).forEach(k => caches.delete(k)); } catch {} }
+  state = FRESH(); KEY = null; fails = 0;
+  $("msgs").innerHTML = "";
+}
+$("exportBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify({ friday: 1, salt: store.get("salt"), vault: store.get("vault"), wipe10: store.get("wipe10"), duress: store.get("duress") })], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `friday-backup-${new Date().toISOString().slice(0, 10)}.friday`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+$("restoreBtn").onclick = () => $("restoreFile").click();
+$("restoreFile").onchange = async (e) => {
+  try {
+    const b = JSON.parse(await e.target.files[0].text());
+    if (!b.friday || !b.salt || !b.vault) throw 0;
+    store.set("salt", b.salt); store.set("vault", b.vault);
+    if (b.wipe10) store.set("wipe10", b.wipe10);
+    if (b.duress) store.set("duress", b.duress);
+    showLock("Backup loaded. Enter the passcode you used before.");
+  } catch { $("lockErr").textContent = "That isn't a Friday backup."; }
+  e.target.value = "";
+};
+
+$("unlockBtn").onclick = unlock;
+$("pin").onkeydown = (e) => { if (e.key === "Enter") unlock(); };
+$("lockBtn").onclick = () => showLock();
+
+// Auto-lock 2 minutes after leaving the app.
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { hiddenAt = Date.now(); speechSynthesis.cancel(); }
+  else if (KEY && Date.now() - hiddenAt > 120000) showLock();
+});
+
+/* ---------- Chat rendering ---------- */
+function bubble(m) {
+  const el = document.createElement("div");
+  el.className = "msg " + m.role;
+  if (m.role === "big") { const t = document.createElement("span"); t.className = "tag"; t.textContent = "🧠 Big brain"; el.append(t); }
+  const body = document.createElement("span");
+  body.textContent = m.text || "…";
+  el.append(body);
+  el._body = body;
+  return el;
+}
+function renderAll() {
+  const box = $("msgs");
+  box.innerHTML = "";
+  if (!state.messages.length) {
+    box.innerHTML = `<div class="empty">Hey Karthik. Chats here stay on this phone.<br><br>Tap 🧠 or start with “send it to the big brain” for the heavy thinking.</div>`;
+  }
+  state.messages.forEach(m => box.append(bubble(m)));
+  box.scrollTop = box.scrollHeight;
+}
+function addMessage(m) {
+  if (!state.messages.length) $("msgs").innerHTML = "";
+  state.messages.push(m);
+  const el = bubble(m);
+  $("msgs").append(el);
+  $("msgs").scrollTop = $("msgs").scrollHeight;
+  return el;
+}
+
+/* ---------- Spoken replies (on-device iOS voices) ---------- */
+let speak = store.get("speak") === "1";
+const syncVoiceBtn = () => { $("voiceBtn").classList.toggle("on", speak); $("voiceBtn").textContent = speak ? "🔊" : "🔈"; };
+syncVoiceBtn();
+$("voiceBtn").onclick = () => { speak = !speak; store.set("speak", speak ? "1" : "0"); syncVoiceBtn(); if (!speak) speechSynthesis.cancel(); };
+function say(text) {
+  if (!speak || !text) return;
+  const u = new SpeechSynthesisUtterance(text);
+  const voices = speechSynthesis.getVoices();
+  // Irish first: iPhone's built-in Irish voice is "Moira" (en-IE). Prefer the Enhanced/Premium version if downloaded.
+  const irish = voices.filter(v => v.lang.replace("_", "-").toLowerCase().startsWith("en-ie") || /Moira/i.test(v.name));
+  u.voice = irish.find(v => /enhanced|premium/i.test(v.name + v.voiceURI)) || irish[0]
+         || voices.find(v => /Samantha|Ava|Zoe|Karen|Serena/i.test(v.name) && v.lang.startsWith("en"))
+         || voices.find(v => v.lang.startsWith("en")) || null;
+  u.lang = u.voice?.lang || "en-IE";
+  u.rate = 1.02;
+  speechSynthesis.speak(u);
+}
+
+/* ---------- Local brain (WebLLM) ---------- */
+let engine = null, busy = false;
+function setStatus(text, frac, ready) {
+  $("statusText").textContent = text;
+  $("bar").firstElementChild.style.width = Math.round((frac || 0) * 100) + "%";
+  $("bar").classList.toggle("hidden", !!ready);
+  $("dot").classList.toggle("ready", !!ready);
+}
+async function startLocalBrain() {
+  if (engine) { setStatus("Local brain ready · offline-capable", 1, true); return; }
+  if (!navigator.gpu) {
+    setStatus("This browser has no WebGPU, so the local brain can't run. Update to iOS 26 or later. The big brain still works.", 0, false);
+    return;
+  }
+  try {
+    const adapter = await navigator.gpu.requestAdapter();
+    const f16 = adapter && adapter.features.has("shader-f16");
+    const id = `${state.localModel}-${f16 ? "q4f16_1" : "q4f32_1"}-MLC`;
+    setStatus("Loading the local brain…", 0, false);
+    const webllm = await import("https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.79/+esm");
+    engine = await webllm.CreateMLCEngine(id, {
+      initProgressCallback: (p) => setStatus(
+        (p.progress < 1 ? "First-time setup: downloading the local brain (once only). " : "") + Math.round(p.progress * 100) + "%",
+        p.progress, false),
+    });
+    setStatus("Local brain ready · offline-capable", 1, true);
+  } catch (e) {
+    engine = null;
+    setStatus("Local brain couldn't start: " + (e.message || e) + ". Try the 1B model in Settings.", 0, false);
+  }
+}
+
+async function askLocal(text) {
+  const el = addMessage({ role: "friday", text: "" });
+  const m = state.messages[state.messages.length - 1];
+  if (!engine) { m.text = "My local brain isn't loaded yet. Give it a moment, or tap 🧠 for the big brain."; el._body.textContent = m.text; return; }
+  const history = state.messages.slice(-13, -1)
+    .filter(x => x.role !== "big" && x.text)
+    .map(x => ({ role: x.role === "me" ? "user" : "assistant", content: x.text }));
+  let system = PERSONA_LOCAL;
+  if (state.phoneContext) {
+    system += `\n\nToday is ${new Date().toDateString()}. Karthik's phone data (calendar, reminders, contacts), loaded ${ago(state.phoneContext.at)}. Use it when relevant; never make up events:\n` +
+      state.phoneContext.text.slice(0, 2500);
+  }
+  const stream = await engine.chat.completions.create({
+    messages: [{ role: "system", content: system }, ...history],
+    stream: true, temperature: 0.7, max_tokens: 512,
+  });
+  for await (const chunk of stream) {
+    m.text += chunk.choices[0]?.delta?.content || "";
+    el._body.textContent = m.text;
+    $("msgs").scrollTop = $("msgs").scrollHeight;
+  }
+  say(m.text);
+}
+
+/* ---------- Scrubber: blank obvious personal details ---------- */
+function scrub(t) {
+  return t
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email]")
+    .replace(/https?:\/\/\S+/gi, "[link]")
+    .replace(/\+?\d[\d\s-]{6,}\d/g, "[number]")
+    .replace(/\b[STFGM]\d{7}[A-Z]\b/gi, "[id]");          // NRIC/FIN-style IDs
+}
+
+/* ---------- Big brain ---------- */
+function openApproval(question) {
+  if (!question) return;
+  $("approveText").value = scrub(question);
+  $("approve").classList.remove("hidden");
+}
+$("approveCancel").onclick = () => $("approve").classList.add("hidden");
+$("approveSend").onclick = async () => {
+  const q = $("approveText").value.trim();
+  $("approve").classList.add("hidden");
+  if (!q) return;
+  addMessage({ role: "me", text: "🧠 " + q });
+  const el = addMessage({ role: "big", text: "" });
+  const m = state.messages[state.messages.length - 1];
+  busy = true;
+  try {
+    m.text = await askBig(q);
+  } catch (e) {
+    m.text = e.message || String(e);
+  }
+  el._body.textContent = m.text;
+  busy = false;
+  $("msgs").scrollTop = $("msgs").scrollHeight;
+  say(m.text);
+  saveVault();
+};
+
+async function askBig(q) {
+  if (!state.apiKey) throw new Error("Add an API key in Settings (⚙︎) first.");
+  const model = state.bigModel || DEFAULT_MODELS[state.provider];
+  const opts = { method: "POST", cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" };
+  if (state.provider === "anthropic") {
+    const r = await fetch("https://api.anthropic.com/v1/messages", { ...opts,
+      headers: { "x-api-key": state.apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json",
+                 "anthropic-dangerous-direct-browser-access": "true" },
+      body: JSON.stringify({ model, max_tokens: 1024, system: PERSONA_BIG, messages: [{ role: "user", content: q }] }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error("Big brain error: " + (j.error?.message || r.status));
+    return j.content.map(b => b.text || "").join("");
+  } else {
+    const r = await fetch("https://openrouter.ai/api/v1/chat/completions", { ...opts,
+      headers: { "Authorization": "Bearer " + state.apiKey, "content-type": "application/json" },
+      body: JSON.stringify({ model, max_tokens: 1024,
+        messages: [{ role: "system", content: PERSONA_BIG }, { role: "user", content: q }] }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error("Big brain error: " + (j.error?.message || r.status));
+    return j.choices[0].message.content;
+  }
+}
+
+/* ---------- Sending ---------- */
+const TRIGGER = /^\s*(send (it|this) to the big brain|big brain)\b[\s:,.\-]*/i;
+const lastMine = () => [...state.messages].reverse().find(m => m.role === "me")?.text?.replace(/^🧠 /, "");
+
+async function send() {
+  const text = $("input").value.trim();
+  if (!text || busy) return;
+  $("input").value = ""; autosize();
+  if (TRIGGER.test(text)) { openApproval(text.replace(TRIGGER, "") || lastMine()); return; }
+  addMessage({ role: "me", text });
+  busy = true;
+  try { await askLocal(text); }
+  catch (e) { const m = state.messages[state.messages.length - 1]; m.text = "Something went wrong: " + (e.message || e); renderAll(); }
+  busy = false;
+  saveVault();
+}
+$("send").onclick = send;
+$("input").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !matchMedia("(pointer: coarse)").matches) { e.preventDefault(); send(); } };
+const autosize = () => { const t = $("input"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 140) + "px"; };
+$("input").oninput = autosize;
+$("brainBtn").onclick = () => { const t = $("input").value.trim(); $("input").value = ""; autosize(); openApproval(t || lastMine()); };
+
+/* ---------- Phone data via Apple Shortcut ----------
+   The "Friday Sync" shortcut (see HOW-TO-INSTALL.md) gathers calendar,
+   reminders and contacts with iOS permission, copies them, and you tap 📋.
+   Stored encrypted; only the LOCAL brain sees it, never the big brain. */
+const CTX_HEADER = "FRIDAY-SYNC";
+function ago(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
+}
+async function loadContext(raw) {
+  const text = (raw || "").trim();
+  if (!text.startsWith(CTX_HEADER)) {
+    alert("That doesn't look like Friday Sync data. Run the shortcut first.");
+    return false;
+  }
+  state.phoneContext = { text: text.slice(CTX_HEADER.length).trim(), at: Date.now() };
+  await saveVault();
+  try { await navigator.clipboard.writeText(""); } catch {}   // don't leave it on the clipboard
+  const lines = state.phoneContext.text.split("\n").filter(Boolean).length;
+  addMessage({ role: "friday", text: `Got your phone data (${lines} lines). It stays encrypted here and never goes to the big brain. Ask me what's coming up.` });
+  saveVault();
+  return true;
+}
+$("importBtn").onclick = async () => {
+  try {
+    const clip = await navigator.clipboard.readText();     // iOS shows a "Paste" button: your OK each time
+    if (clip && clip.trim().startsWith(CTX_HEADER)) { await loadContext(clip); return; }
+  } catch {}
+  $("pasteText").value = "";
+  $("pasteSheet").classList.remove("hidden");
+};
+$("aidBtn").onclick = $("lockAidBtn").onclick = () => $("aidSheet").classList.remove("hidden");
+$("aidClose").onclick = () => $("aidSheet").classList.add("hidden");
+$("pasteCancel").onclick = () => $("pasteSheet").classList.add("hidden");
+$("pasteSave").onclick = async () => {
+  if (await loadContext($("pasteText").value)) $("pasteSheet").classList.add("hidden");
+  $("pasteText").value = "";
+};
+
+/* ---------- Settings ---------- */
+$("forgetCtx").onclick = async () => {
+  state.phoneContext = null; await saveVault();
+  $("ctxInfo").textContent = "No phone data loaded.";
+};
+$("settingsBtn").onclick = () => {
+  $("wipe10").checked = store.get("wipe10") === "1";
+  $("duressCode").placeholder = store.get("duress") ? "Set ✓ (type to change)" : "Not set";
+  $("ctxInfo").textContent = state.phoneContext ?`Phone data loaded ${ago(state.phoneContext.at)}.` : "No phone data loaded.";
+  $("localModel").value = state.localModel;
+  $("provider").value = state.provider;
+  $("bigModel").value = state.bigModel || DEFAULT_MODELS[state.provider];
+  $("apiKey").value = "";
+  $("apiKey").placeholder = state.apiKey ? "Key saved ✓ (paste to replace)" : "Paste key";
+  $("settings").classList.remove("hidden");
+};
+$("provider").onchange = () => { $("bigModel").value = DEFAULT_MODELS[$("provider").value]; };
+$("settingsDone").onclick = async () => {
+  const modelChanged = $("localModel").value !== state.localModel;
+  if ($("provider").value !== state.provider && !$("apiKey").value) state.apiKey = "";
+  state.localModel = $("localModel").value;
+  state.provider = $("provider").value;
+  state.bigModel = $("bigModel").value.trim();
+  if ($("apiKey").value.trim()) state.apiKey = $("apiKey").value.trim();
+  $("apiKey").value = "";
+  store.set("wipe10", $("wipe10").checked ? "1" : "0");
+  if ($("duressCode").value.length >= 4) store.set("duress", await duressHash($("duressCode").value, store.get("salt")));
+  $("duressCode").value = "";
+  await saveVault();
+  $("settings").classList.add("hidden");
+  if (modelChanged) { try { await engine?.unload(); } catch {} engine = null; startLocalBrain(); }
+};
+$("wipeBtn").onclick = async () => {
+  if (!confirm("Delete every chat, key and the passcode for good?")) return;
+  await wipeAll(false);
+  $("settings").classList.add("hidden");
+  showLock();
+};
+document.querySelectorAll(".sheet").forEach(s => s.addEventListener("click", (e) => { if (e.target === s) s.classList.add("hidden"); }));
+
+showLock();
+</script>
+</body>
+</html>
