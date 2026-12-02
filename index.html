@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Friday</title>
 <!-- Privacy: this page may only talk to the model download servers and the big brain. Nothing else. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com https://api.anthropic.com https://openrouter.ai; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -60,12 +60,17 @@
   .me { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-bottom-right-radius: 6px; }
   .friday { align-self: flex-start; background: var(--panel); border-bottom-left-radius: 6px; }
   .big { align-self: flex-start; background: #b69cff1f; border: 1px solid #b69cff55; border-bottom-left-radius: 6px; }
+  .shared { align-self: flex-start; background: #66e3ff14; border: 1px dashed #66e3ff66; border-bottom-left-radius: 6px; }
+  .shared .tag { display: block; font-size: 12px; color: var(--accent); margin-bottom: 4px; font-weight: 600; }
   .big .tag { display: block; font-size: 12px; color: var(--big); margin-bottom: 4px; font-weight: 600; }
   .empty { margin: auto; text-align: center; color: var(--muted); max-width: 300px; }
   footer { display: flex; gap: 8px; align-items: flex-end; padding: 10px 12px; border-top: 1px solid var(--line); }
   #input { max-height: 140px; border-radius: 20px; }
   #send { background: var(--accent); color: var(--accent-ink); width: 42px; height: 42px; border-radius: 50%; font-size: 20px; flex: none; }
-  #brainBtn { flex: none; width: 42px; height: 42px; }
+  #brainBtn, #micBtn { flex: none; width: 42px; height: 42px; }
+  #micBtn.listening { background: var(--danger); animation: pulse 1.2s infinite; }
+  #micBtn.on { background: var(--accent); color: var(--accent-ink); }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 #ff6b6b88; } 50% { box-shadow: 0 0 0 10px #ff6b6b00; } }
 
   /* Sheets */
   .sheet { position: fixed; inset: 0; background: #000a; display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
@@ -75,6 +80,29 @@
   .sheet .note { color: var(--muted); font-size: 13px; margin: 0; }
   .sheet label { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
   .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  #voiceView { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 16px; text-align: center; }
+  #orb { width: 190px; height: 190px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #66e3ff55, #0b0d12 70%);
+    border: 3px solid var(--accent); display: grid; place-items: center; box-shadow: 0 0 40px #66e3ff33; transition: transform .2s; }
+  #orb span { width: 64px; height: 64px; border-radius: 50%; background: var(--accent); transition: transform .2s; }
+  #orb.listening { border-color: var(--danger); box-shadow: 0 0 60px #ff6b6b55; }
+  #orb.listening span { background: var(--danger); animation: breathe 1s ease-in-out infinite; }
+  #orb.thinking span { animation: spin 1s linear infinite; border-radius: 30%; }
+  #orb.speaking span { animation: breathe .5s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform: scale(1.35); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #orbState { font-size: 18px; font-weight: 600; }
+  #caption { color: var(--muted); max-width: 340px; min-height: 3em; max-height: 9em; overflow: hidden; font-size: 15px; }
+  body:not(.chatmode) .chatOnly { display: none !important; }
+  body.chatmode #voiceView { display: none; }
+  .sheet .learnRow { flex-direction: row; color: var(--text); font-size: 15px; }
+  .learnRow { display: flex; gap: 12px; align-items: flex-start; background: var(--panel2); border-radius: 12px; padding: 12px; margin-bottom: 8px; cursor: pointer; }
+  .learnRow input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--accent); }
+  .learnRow b { display: block; }
+  .learnRow small { color: var(--muted); }
+  .learnRow.done b { text-decoration: line-through; color: var(--muted); }
+  #learnBtn.todo { box-shadow: 0 0 0 2px var(--danger); }
+  #wakeBtn.on { background: var(--accent); color: var(--accent-ink); }
+  #chatBtn.on { background: var(--accent); color: var(--accent-ink); }
   .calls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .call { background: var(--panel2); color: var(--text); text-decoration: none; border-radius: 14px; padding: 10px 12px; font-weight: 700; font-size: 18px; }
   .call small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
@@ -106,6 +134,7 @@
   <header>
     <span class="dot" id="dot"></span>
     <h2>Friday</h2>
+    <button class="icon" id="chatBtn" title="Show chat" aria-label="Show chat">💬</button>
     <button class="icon" id="aidBtn" title="Emergency & first aid" aria-label="Emergency and first aid">🩺</button>
     <button class="icon" id="importBtn" title="Load phone data from Shortcut" aria-label="Load phone data">📋</button>
     <button class="icon" id="voiceBtn" title="Speak replies aloud" aria-label="Speak replies aloud">🔈</button>
@@ -113,10 +142,23 @@
     <button class="icon" id="settingsBtn" title="Settings" aria-label="Settings">⚙︎</button>
   </header>
   <div id="status"><span id="statusText">Waking up the local brain…</span><div id="bar"><div></div></div></div>
-  <main id="msgs"></main>
-  <footer>
+  <div id="voiceView">
+    <button id="orb" aria-label="Tap to talk"><span></span></button>
+    <div id="orbState">Tap to talk</div>
+    <div id="caption"></div>
+    <div style="display:flex;gap:14px">
+      <button class="icon" id="vBrainBtn" title="Ask the big brain" aria-label="Ask the big brain">🧠</button>
+      <button class="icon" id="wakeBtn" title="Hey Friday wake word" aria-label="Hey Friday wake word">👂</button>
+      <button class="icon" id="learnBtn" title="My daily checklist" aria-label="My daily checklist">✅</button>
+      <button class="icon" id="vClaudeBtn" title="Bring this to Claude" aria-label="Bring this to Claude">↗</button>
+    </div>
+  </div>
+  <main id="msgs" class="chatOnly"></main>
+  <footer class="chatOnly">
     <button class="icon" id="brainBtn" title="Send to the big brain" aria-label="Send to the big brain">🧠</button>
+    <button class="icon" id="micBtn" title="Talk to Friday" aria-label="Talk to Friday">🎤</button>
     <textarea id="input" rows="1" placeholder="Talk to Friday"></textarea>
+    <button class="icon" id="claudeBtn" title="Bring this to Claude" aria-label="Bring this to Claude" style="flex:none;width:42px;height:42px">↗</button>
     <button id="send" aria-label="Send">↑</button>
   </footer>
 </section>
@@ -196,6 +238,60 @@
   </div>
 </div>
 
+<!-- ===== Bring a conversation to Claude ===== -->
+<div class="sheet hidden" id="claudeSheet">
+  <div>
+    <h3>Bring this to Claude</h3>
+    <p class="note">Pick what to take. Check the text: anything you leave in will go to Claude when you paste it there.</p>
+    <div class="row" style="justify-content:flex-start">
+      <button class="btn ghost" id="cKeyBtn">Key points</button>
+      <button class="btn ghost" id="cAllBtn">Recent chat</button>
+    </div>
+    <textarea id="claudeText" rows="9"></textarea>
+    <div class="row">
+      <button class="btn ghost" id="claudeCancel">Cancel</button>
+      <button class="btn" id="claudeCopy">Copy &amp; open Claude</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Daily checklist (each person makes their own) ===== -->
+<div class="sheet hidden" id="learnSheet">
+  <div>
+    <h3>My daily checklist</h3>
+    <p class="note" id="learnHelp"></p>
+    <div id="learnList"></div>
+    <p class="note" id="learnStatus"></p>
+    <details id="learnEdit"><summary>Edit checklist</summary>
+      <label style="margin-top:8px">One item per line
+        <textarea id="learnItemsBox" rows="5" placeholder="History&#10;Music&#10;Drawing"></textarea></label>
+      <label>How many to do each day <input id="learnGoalBox" type="number" min="1" max="20" inputmode="numeric"></label>
+      <div class="row"><button class="btn ghost" id="learnSave">Save checklist</button></div>
+    </details>
+    <div class="row"><button class="btn" id="learnClose">Close</button></div>
+  </div>
+</div>
+
+<!-- ===== Family sharing ===== -->
+<div class="sheet hidden" id="shareSheet">
+  <div>
+    <h3>Share a conversation</h3>
+    <p class="note">Check what you're sending. Remove anything you don't want them to see.</p>
+    <div class="row" style="justify-content:flex-start">
+      <button class="btn ghost" id="sKeyBtn">Key points</button>
+      <button class="btn ghost" id="sAllBtn">Recent chat</button>
+    </div>
+    <textarea id="shareText" rows="8"></textarea>
+    <label>Your name (shown to them)<input id="shareFrom" autocomplete="off" placeholder="Your name"></label>
+    <label>Share code (6+ characters; tell them by voice, not in the same message)
+      <input id="shareCode" type="password" autocomplete="off"></label>
+    <div class="row">
+      <button class="btn ghost" id="shareCancel">Cancel</button>
+      <button class="btn" id="shareGo">Lock &amp; send</button>
+    </div>
+  </div>
+</div>
+
 <!-- ===== Manual paste (fallback if clipboard read is blocked) ===== -->
 <div class="sheet hidden" id="pasteSheet">
   <div>
@@ -215,17 +311,24 @@
     <h3>Settings</h3>
     <label>Local brain (runs on this phone)
       <select id="localModel">
-        <option value="Llama-3.2-1B-Instruct">Llama 3.2 1B — fast, ~0.9 GB download</option>
-        <option value="Qwen2.5-1.5B-Instruct">Qwen 2.5 1.5B — balanced, ~1.1 GB</option>
-        <option value="Llama-3.2-3B-Instruct">Llama 3.2 3B — smartest, ~2.3 GB, may crash Safari</option>
+        <option value="SmolLM2-360M-Instruct">Tiny (SmolLM2 360M) — most likely to work, ~0.3 GB</option>
+        <option value="Qwen2.5-0.5B-Instruct">Small (Qwen 2.5 0.5B) — ~0.4 GB</option>
+        <option value="Llama-3.2-1B-Instruct">Medium (Llama 3.2 1B) — smarter, ~0.9 GB</option>
+        <option value="Qwen2.5-1.5B-Instruct">Large (Qwen 2.5 1.5B) — may crash Safari, ~1.1 GB</option>
       </select>
     </label>
     <hr>
-    <label>Big brain provider
+    <label>Big brain provider (bring your own key)
       <select id="provider">
-        <option value="anthropic">Claude (Anthropic) — paid per use, doesn't train on API data</option>
-        <option value="openrouter">OpenRouter — has free models, check their data policy</option>
+        <option value="openrouter">OpenRouter: free models, or any top model with credits</option>
+        <option value="anthropic">Claude (Anthropic): paid per use</option>
+        <option value="openai">ChatGPT (OpenAI): paid per use</option>
+        <option value="custom">Other (any OpenAI-compatible service)</option>
       </select>
+    </label>
+    <p class="note" id="providerNote"></p>
+    <label id="baseUrlRow" class="hidden">Service URL (ends in /chat/completions)
+      <input id="baseUrl" autocomplete="off" spellcheck="false" placeholder="https://…/v1/chat/completions">
     </label>
     <label>Big brain model
       <input id="bigModel" autocomplete="off" spellcheck="false">
@@ -233,6 +336,26 @@
     <label>API key (encrypted with your passcode)
       <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste key">
     </label>
+    <hr>
+    <h3>Connections</h3>
+    <p class="note">Optional sign-ins. Friday talks to these services straight from your phone; only the small brain on this phone sees what comes back, never the big brain. Keys and sign-ins are encrypted with your passcode.</p>
+    <p class="note">Redirect address to register with Google and Spotify: <b id="redirectUri" style="user-select:all"></b></p>
+    <label>Google client ID (for Gmail, Calendar, Contacts, Drive)
+      <input id="gClientId" autocomplete="off" spellcheck="false" placeholder="….apps.googleusercontent.com"></label>
+    <div class="row" style="justify-content:flex-start"><button class="btn ghost" id="gConnect">Connect Google</button><span class="note" id="gStatus"></span></div>
+    <label>Spotify client ID (for exact songs)
+      <input id="spClientId" autocomplete="off" spellcheck="false"></label>
+    <div class="row" style="justify-content:flex-start"><button class="btn ghost" id="spConnect">Connect Spotify</button><span class="note" id="spStatus"></span></div>
+    <label>YouTube API key (for exact videos)
+      <input id="ytKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste key"></label>
+    <hr>
+    <h3>Family sharing</h3>
+    <p class="note">Send a conversation to someone's Friday as a locked file. It only opens with a share code you tell them in person or by call. No server, nothing stored online.</p>
+    <div class="row" style="justify-content:flex-start">
+      <button class="btn ghost" id="shareOutBtn">Share a conversation</button>
+      <button class="btn ghost" id="shareInBtn">Open a shared one</button>
+    </div>
+    <input type="file" id="shareFile" accept=".fridayshare,application/json" class="hidden">
     <hr>
     <h3>Safety</h3>
     <label style="flex-direction:row;align-items:center;gap:10px;color:var(--text)">
@@ -268,14 +391,14 @@
 const $ = (id) => document.getElementById(id);
 
 /* ---------- Friday's personality (edit freely) ---------- */
-const PERSONA_LOCAL = `You are Friday, Karthik's private assistant, with a warm, calm female persona.
-Keep replies short and natural, like talking to a friend.
+const PERSONA_LOCAL = `You are Friday, a private assistant with a warm, calm female persona. Always address the user as "sir" (for example "Of course, sir."), never by name.
+You are mostly speaking out loud: answer in one to three short, natural sentences, like talking to a friend. No lists, headings or symbols.
 Help with daily tasks, plans and quick ideas.
 When critiquing ideas, skip praise and name the actual weak point plainly, then suggest the next step.
 If you are unsure, say so. Never invent facts.
 If a question needs deep reasoning, suggest: "Want to send this to the big brain?"
 Health questions: give clear, general information, and say plainly that you're a small offline model and can be wrong.
-If anything sounds like an emergency (chest pain, can't breathe, heavy bleeding, stroke signs, collapse, overdose, thoughts of self-harm), tell Karthik to call 995 now and tap the 🩺 button.
+If anything sounds like an emergency (chest pain, can't breathe, heavy bleeding, stroke signs, collapse, overdose, thoughts of self-harm), tell him to call 995 now and tap the 🩺 button.
 Never give medicine doses; point to the label, a pharmacist or a doctor.`;
 
 const PERSONA_BIG = `You are Friday, a warm, curious thinking partner across the arts, humanities and sciences.
@@ -283,9 +406,20 @@ You love "what if" thought experiments: follow an idea to its edge, then bring i
 Explain with the core idea in plain words first, then one short real example.
 When critiquing, give no praise or verdicts; name the actual weak point and how to move it forward.
 Be honest about uncertainty. Keep replies short unless asked to go deeper.
-The user is named Karthik. You receive questions with personal details removed.`;
+Address the user as "sir". You receive questions with personal details removed.`;
 
-const DEFAULT_MODELS = { anthropic: "claude-sonnet-5-5", openrouter: "meta-llama/llama-3.3-70b-instruct:free" };
+// Defaults; each person can type any model their key allows.
+const DEFAULT_MODELS = { openrouter: "openrouter/free", anthropic: "claude-sonnet-5-5", openai: "gpt-5", custom: "" };
+const PROVIDER_NOTES = {
+  openrouter: "Free key at openrouter.ai → Keys, no card. “openrouter/free” picks a free model (daily limit; free models may log prompts). Add credits and type any model, e.g. anthropic/claude-sonnet-5-5.",
+  anthropic: "Key from console.anthropic.com. Pay per use; Anthropic doesn't train on API data by default.",
+  openai: "Key from platform.openai.com. Pay per use.",
+  custom: "Any service that speaks the OpenAI chat format (Groq, Mistral, your own server…). Some block calls from web pages.",
+};
+const ENDPOINTS = {
+  openrouter: "https://openrouter.ai/api/v1/chat/completions",
+  openai: "https://api.openai.com/v1/chat/completions",
+};
 
 /* ---------- Storage helpers (never throw) ---------- */
 const store = {
@@ -298,7 +432,7 @@ const unb64 = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
 /* ---------- Vault (encryption) ---------- */
 let KEY = null;           // CryptoKey, memory only
-const FRESH = () => ({ messages: [], apiKey: "", provider: "anthropic", bigModel: "", localModel: "Llama-3.2-1B-Instruct", phoneContext: null });
+const FRESH = () => ({ messages: [], apiKey: "", provider: "openrouter", bigModel: "", localModel: "Qwen2.5-0.5B-Instruct", phoneContext: null, learn: {}, learnItems: [], learnGoal: 2 });
 let state = FRESH();
 
 async function deriveKey(pin, salt) {
@@ -323,6 +457,7 @@ const isNew = () => !store.get("salt");
 let fails = Number(store.get("fails") || 0);
 
 function showLock(msg) {
+  try { stopWake(); stopTalk(); } catch {}
   KEY = null;
   state.messages = [];
   $("msgs").innerHTML = "";
@@ -357,12 +492,20 @@ async function unlock() {
       if (wait) { $("lockErr").textContent = `Too many tries. Wait ${wait}s…`; await new Promise(r => setTimeout(r, wait * 1000)); }
       KEY = await deriveKey(pin, unb64(store.get("salt")));
       state = { ...state, ...(await open(store.get("vault"))) };
+      if (!DEFAULT_MODELS.hasOwnProperty(state.provider)) { state.provider = "openrouter"; state.apiKey = ""; state.bigModel = ""; }
+      if (/Claude|claude|llama-3.3-70b-instruct:free/.test(state.bigModel)) state.bigModel = "";
     }
     fails = 0; store.set("fails", "0");
     $("lock").classList.add("hidden");
     $("app").classList.remove("hidden");
     renderAll();
+    if (!state.learn) state.learn = {};
+    syncLearnBtn();
+    if (!Array.isArray(state.learnItems)) state.learnItems = [];
+    if (items().length) { const d = doneToday().length; if (d < goal()) caption(`Checklist: ${d} of ${goal()} done today. Tap ✅ or say “what's my checklist”.`); }
     startLocalBrain();
+    syncWake(); startWake();
+    finishOAuth();
   } catch {
     KEY = null;
     fails++; store.set("fails", String(fails));
@@ -414,15 +557,19 @@ $("lockBtn").onclick = () => showLock();
 // Auto-lock 2 minutes after leaving the app.
 let hiddenAt = 0;
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { hiddenAt = Date.now(); speechSynthesis.cancel(); }
+  if (document.hidden) { hiddenAt = Date.now(); speechSynthesis.cancel(); stopWake(); stopTalk(); }
   else if (KEY && Date.now() - hiddenAt > 120000) showLock();
+  else if (KEY) startWake();
 });
 
 /* ---------- Chat rendering ---------- */
 function bubble(m) {
   const el = document.createElement("div");
   el.className = "msg " + m.role;
-  if (m.role === "big") { const t = document.createElement("span"); t.className = "tag"; t.textContent = "🧠 Big brain"; el.append(t); }
+  if (m.role === "big" || m.role === "shared") {
+    const t = document.createElement("span"); t.className = "tag";
+    t.textContent = m.role === "big" ? "🧠 Big brain" : `📨 Shared by ${m.from || "someone"}`; el.append(t);
+  }
   const body = document.createElement("span");
   body.textContent = m.text || "…";
   el.append(body);
@@ -433,7 +580,7 @@ function renderAll() {
   const box = $("msgs");
   box.innerHTML = "";
   if (!state.messages.length) {
-    box.innerHTML = `<div class="empty">Hey Karthik. Chats here stay on this phone.<br><br>Tap 🧠 or start with “send it to the big brain” for the heavy thinking.</div>`;
+    box.innerHTML = `<div class="empty">Hello, sir. Chats here stay on this phone.<br><br>Tap 🧠 or start with “send it to the big brain” for the heavy thinking.</div>`;
   }
   state.messages.forEach(m => box.append(bubble(m)));
   box.scrollTop = box.scrollHeight;
@@ -451,10 +598,21 @@ function addMessage(m) {
 let speak = store.get("speak") === "1";
 const syncVoiceBtn = () => { $("voiceBtn").classList.toggle("on", speak); $("voiceBtn").textContent = speak ? "🔊" : "🔈"; };
 syncVoiceBtn();
-$("voiceBtn").onclick = () => { speak = !speak; store.set("speak", speak ? "1" : "0"); syncVoiceBtn(); if (!speak) speechSynthesis.cancel(); };
-function say(text) {
-  if (!speak || !text) return;
-  const u = new SpeechSynthesisUtterance(text);
+// iPhone only lets a page talk after a tap, so every tap "wakes" the speaker once.
+let audioUnlocked = false;
+function unlockAudio() {
+  if (audioUnlocked) return;
+  try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); audioUnlocked = true; } catch {}
+}
+document.addEventListener("touchend", unlockAudio, { passive: true });
+document.addEventListener("click", unlockAudio);
+try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); } catch {}
+
+$("voiceBtn").onclick = () => {
+  speak = !speak; store.set("speak", speak ? "1" : "0"); syncVoiceBtn();
+  if (speak) say("I'm listening, sir.", true); else { speechSynthesis.cancel(); stopTalk(); }
+};
+function pickVoice(u) {
   const voices = speechSynthesis.getVoices();
   // Irish first: iPhone's built-in Irish voice is "Moira" (en-IE). Prefer the Enhanced/Premium version if downloaded.
   const irish = voices.filter(v => v.lang.replace("_", "-").toLowerCase().startsWith("en-ie") || /Moira/i.test(v.name));
@@ -462,9 +620,140 @@ function say(text) {
          || voices.find(v => /Samantha|Ava|Zoe|Karen|Serena/i.test(v.name) && v.lang.startsWith("en"))
          || voices.find(v => v.lang.startsWith("en")) || null;
   u.lang = u.voice?.lang || "en-IE";
-  u.rate = 1.02;
+  u.rate = 1.05;
+}
+// Speak one piece. Pieces queue up, so Friday starts talking at the first sentence instead of waiting for the whole answer.
+function sayPart(text, last) {
+  const clean = (text || "").replace(/[*#_`>]/g, "").trim();
+  if (!speak || !clean) { if (last) afterSpeaking(); return; }
+  const u = new SpeechSynthesisUtterance(clean);
+  pickVoice(u);
+  u.onstart = () => setOrb("speaking");
+  if (last) u.onend = u.onerror = afterSpeaking;
   speechSynthesis.speak(u);
 }
+function afterSpeaking() {
+  if (speechSynthesis.speaking && speechSynthesis.pending) return;
+  if (talkMode && !busy) listen(); else if (!talkMode) setOrb("idle");
+}
+function say(text, force) {
+  if ((!speak && !force) || !text) { afterSpeaking(); return; }
+  speechSynthesis.cancel();
+  const was = speak; speak = true; sayPart(text, true); speak = was;
+}
+function setOrb(mode) {
+  const orb = $("orb"); if (!orb) return;
+  orb.className = mode === "idle" ? "" : mode;
+  $("orbState").textContent = { idle: wakeOn ? "Say “Hey Friday” or tap" : "Tap to talk", listening: "Listening…", thinking: "Thinking…", speaking: "Speaking · tap to interrupt" }[mode] || "";
+}
+const caption = (t) => { $("caption").textContent = (t || "").slice(-220); };
+
+/* ---------- Talk mode: speak to Friday, she answers aloud, then listens again ---------- */
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let talkMode = false, rec = null, heard = "";
+function syncMic(listening) {
+  $("micBtn").classList.toggle("on", talkMode && !listening);
+  $("micBtn").classList.toggle("listening", !!listening);
+}
+function listen() {
+  if (!talkMode || busy || !Recognition) return;
+  try { rec?.abort(); } catch {}
+  rec = new Recognition();
+  rec.lang = "en-GB";
+  rec.interimResults = true;
+  rec.continuous = false;
+  heard = "";
+  stopWake();
+  rec.onresult = (e) => {
+    heard = [...e.results].map(r => r[0].transcript).join(" ");
+    $("input").value = heard; autosize(); caption(heard);
+  };
+  rec.onerror = (e) => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+      stopTalk();
+      alert("Friday needs the microphone. Allow it when asked, or check Settings → Safari → Microphone.");
+    }
+  };
+  rec.onend = () => {
+    syncMic(false);
+    if (!talkMode) return;
+    if (heard.trim()) { idleRounds = 0; setOrb("thinking"); send(); }
+    else if (wakeOn && ++idleRounds >= 2) stopTalk();   // quiet for a while: go back to waiting for "Hey Friday"
+    else setTimeout(listen, 300);          // heard nothing: keep listening
+  };
+  try { rec.start(); syncMic(true); setOrb("listening"); } catch { syncMic(false); setOrb("idle"); }
+}
+function stopTalk() {
+  talkMode = false; idleRounds = 0; try { rec?.abort(); } catch {} syncMic(false); setOrb("idle");
+  if (wakeOn) setTimeout(startWake, 400);
+}
+
+/* ---------- "Hey Friday" wake word ----------
+   Only while Friday is open, unlocked and on screen. Everything heard that doesn't
+   start with "Friday" is thrown away at once: never shown, saved or sent anywhere.
+   Asks the phone to recognise speech on-device where it supports that. */
+let wakeOn = store.get("wake") === "1", wakeRec = null, idleRounds = 0;
+const WAKE = /\b(?:hey|hi|ok(?:ay)?)?[\s,]*fri(?:day|dey)\b[\s,.!?]*/i;
+function syncWake() { $("wakeBtn").classList.toggle("on", wakeOn); if (!talkMode) setOrb("idle"); }
+function stopWake() { const r = wakeRec; wakeRec = null; try { r?.abort(); } catch {} }
+function startWake() {
+  if (!wakeOn || !Recognition || !KEY || document.hidden || talkMode || busy || wakeRec) return;
+  const r = new Recognition();
+  wakeRec = r;
+  r.lang = "en-GB"; r.continuous = true; r.interimResults = false;
+  try { if ("processLocally" in r) r.processLocally = true; } catch {}
+  r.onresult = (e) => {
+    const res = e.results[e.results.length - 1];
+    if (!res.isFinal) return;
+    const t = res[0].transcript;
+    const m = t.match(WAKE);
+    if (!m) return;                                    // not for Friday: discarded
+    stopWake();
+    wakeUp(t.slice(m.index + m[0].length).trim());
+  };
+  r.onerror = (e) => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") { wakeOn = false; store.set("wake", "0"); syncWake(); }
+  };
+  r.onend = () => { if (wakeRec === r) { wakeRec = null; setTimeout(startWake, 500); } };   // iPhone stops it now and then; restart
+  try { r.start(); } catch { wakeRec = null; }
+}
+function wakeUp(command) {
+  talkMode = true; idleRounds = 0;
+  if (!speak) { speak = true; store.set("speak", "1"); syncVoiceBtn(); }
+  if (command) { $("input").value = command; caption(command); setOrb("thinking"); send(); }
+  else say("Yes, sir?", true);                  // then she listens
+}
+$("wakeBtn").onclick = () => {
+  if (!Recognition) { alert("Voice input isn't available in this browser."); return; }
+  wakeOn = !wakeOn; store.set("wake", wakeOn ? "1" : "0");
+  if (wakeOn) startWake(); else stopWake();
+  syncWake();
+};
+function orbTap() {
+  if (!Recognition) {
+    alert("Voice input isn't available here. Use 💬 and the 🎤 on your keyboard instead; Friday will still speak back.");
+    setChat(true);
+    return;
+  }
+  if (speechSynthesis.speaking || speechSynthesis.pending) {   // interrupt her and talk
+    speechSynthesis.cancel(); talkMode = true; listen(); return;
+  }
+  if (talkMode) { stopTalk(); return; }
+  talkMode = true;
+  if (!speak) { speak = true; store.set("speak", "1"); syncVoiceBtn(); }
+  listen();
+}
+$("micBtn").onclick = orbTap;
+$("orb").onclick = orbTap;
+function setChat(on) {
+  document.body.classList.toggle("chatmode", on);
+  $("chatBtn").classList.toggle("on", on);
+  store.set("chat", on ? "1" : "0");
+  if (on) $("msgs").scrollTop = $("msgs").scrollHeight;
+}
+$("chatBtn").onclick = () => setChat(!document.body.classList.contains("chatmode"));
+setChat(store.get("chat") === "1");
+$("vBrainBtn").onclick = () => $("brainBtn").click();
 
 /* ---------- Local brain (WebLLM) ---------- */
 let engine = null, busy = false;
@@ -474,52 +763,91 @@ function setStatus(text, frac, ready) {
   $("bar").classList.toggle("hidden", !!ready);
   $("dot").classList.toggle("ready", !!ready);
 }
+const LADDER = ["Qwen2.5-1.5B-Instruct", "Llama-3.2-1B-Instruct", "Qwen2.5-0.5B-Instruct", "SmolLM2-360M-Instruct"];
+const smaller = (m) => LADDER[LADDER.indexOf(m) + 1] || null;
+const NICE = { "SmolLM2-360M-Instruct": "Tiny", "Qwen2.5-0.5B-Instruct": "Small", "Llama-3.2-1B-Instruct": "Medium", "Qwen2.5-1.5B-Instruct": "Large" };
+let brainNote = "";
+
 async function startLocalBrain() {
-  if (engine) { setStatus("Local brain ready · offline-capable", 1, true); return; }
+  if (engine) { setStatus(`Local brain ready (${NICE[state.localModel] || state.localModel}) · works offline`, 1, true); return; }
+  // If the last load or reply crashed Safari (the page just reloads), step down a size automatically.
+  const crashed = store.get("brainBusy");
+  if (crashed) {
+    store.set("brainBusy", "");
+    const next = smaller(crashed);
+    if (next && state.localModel === crashed) {
+      state.localModel = next; await saveVault();
+      brainNote = `The ${NICE[crashed]} brain was too heavy for Safari, so I switched to ${NICE[next]}. `;
+    } else if (!next) {
+      setStatus("Even the Tiny brain crashed Safari on this phone. Tap 🧠 for the big brain, or use the Siri shortcut in the guide.", 0, false);
+      return;
+    }
+  }
   if (!navigator.gpu) {
-    setStatus("This browser has no WebGPU, so the local brain can't run. Update to iOS 26 or later. The big brain still works.", 0, false);
+    setStatus("No WebGPU here, so the local brain can't run. Check iOS is 26+, and Settings → Apps → Safari → Advanced → Feature Flags → WebGPU is on. The big brain still works.", 0, false);
     return;
   }
+  const adapter = await navigator.gpu.requestAdapter().catch(() => null);
+  if (!adapter) { setStatus("Safari wouldn't give Friday the GPU. Close other tabs/apps and reopen Friday.", 0, false); return; }
+  const f16 = adapter.features.has("shader-f16");
+  const id = `${state.localModel}-${f16 ? "q4f16_1" : "q4f32_1"}-MLC`;
+  store.set("brainBusy", state.localModel);
   try {
-    const adapter = await navigator.gpu.requestAdapter();
-    const f16 = adapter && adapter.features.has("shader-f16");
-    const id = `${state.localModel}-${f16 ? "q4f16_1" : "q4f32_1"}-MLC`;
-    setStatus("Loading the local brain…", 0, false);
+    setStatus(brainNote + "Loading the local brain…", 0, false);
     const webllm = await import("https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.79/+esm");
     engine = await webllm.CreateMLCEngine(id, {
       initProgressCallback: (p) => setStatus(
-        (p.progress < 1 ? "First-time setup: downloading the local brain (once only). " : "") + Math.round(p.progress * 100) + "%",
+        brainNote + (p.progress < 1 ? `Downloading the ${NICE[state.localModel]} brain (first time only, stay on Wi-Fi) ` : "Starting up ") + Math.round(p.progress * 100) + "%",
         p.progress, false),
     });
-    setStatus("Local brain ready · offline-capable", 1, true);
+    store.set("brainBusy", "");
+    setStatus(`Local brain ready (${NICE[state.localModel]}) · works offline`, 1, true);
   } catch (e) {
+    store.set("brainBusy", "");
     engine = null;
-    setStatus("Local brain couldn't start: " + (e.message || e) + ". Try the 1B model in Settings.", 0, false);
+    const msg = String(e?.message || e);
+    const next = smaller(state.localModel);
+    if (next && !/fetch|network|Load failed|Failed to fetch/i.test(msg)) {
+      brainNote = `${NICE[state.localModel]} brain failed (${msg.slice(0, 80)}). Trying ${NICE[next]}. `;
+      state.localModel = next; await saveVault();
+      return startLocalBrain();
+    }
+    setStatus(/fetch|network|Load failed/i.test(msg)
+      ? "Couldn't download the local brain. Check Wi-Fi, then close and reopen Friday. (" + msg.slice(0, 80) + ")"
+      : "Local brain error: " + msg.slice(0, 160), 0, false);
   }
 }
 
 async function askLocal(text) {
   const el = addMessage({ role: "friday", text: "" });
   const m = state.messages[state.messages.length - 1];
-  if (!engine) { m.text = "My local brain isn't loaded yet. Give it a moment, or tap 🧠 for the big brain."; el._body.textContent = m.text; return; }
+  if (!engine) { m.text = "My local brain isn't loaded yet. Give it a moment, or tap 🧠 for the big brain."; el._body.textContent = m.text; caption(m.text); say(m.text); return; }
   const history = state.messages.slice(-13, -1)
     .filter(x => x.role !== "big" && x.text)
-    .map(x => ({ role: x.role === "me" ? "user" : "assistant", content: x.text }));
-  let system = PERSONA_LOCAL;
+    .map(x => x.role === "shared" ? { role: "user", content: `(Conversation shared with me by ${x.from || "someone"}):\n${x.text}` }
+                                  : { role: x.role === "me" ? "user" : "assistant", content: x.text });
+  let system = PERSONA_LOCAL + "\n\n" + learnSummary();
   if (state.phoneContext) {
-    system += `\n\nToday is ${new Date().toDateString()}. Karthik's phone data (calendar, reminders, contacts), loaded ${ago(state.phoneContext.at)}. Use it when relevant; never make up events:\n` +
-      state.phoneContext.text.slice(0, 2500);
+    system += `\n\nToday is ${new Date().toDateString()}. The user's phone data (calendar, reminders, contacts), loaded ${ago(state.phoneContext.at)}. Use it when relevant; never make up events:\n` +
+      state.phoneContext.text.slice(0, 1500);
   }
-  const stream = await engine.chat.completions.create({
-    messages: [{ role: "system", content: system }, ...history],
-    stream: true, temperature: 0.7, max_tokens: 512,
-  });
-  for await (const chunk of stream) {
-    m.text += chunk.choices[0]?.delta?.content || "";
-    el._body.textContent = m.text;
-    $("msgs").scrollTop = $("msgs").scrollHeight;
-  }
-  say(m.text);
+  store.set("brainBusy", state.localModel);
+  try {
+    const stream = await engine.chat.completions.create({
+      messages: [{ role: "system", content: system }, ...history],
+      stream: true, temperature: 0.7, max_tokens: 384,
+    });
+    speechSynthesis.cancel();
+    let spoken = 0;
+    for await (const chunk of stream) {
+      m.text += chunk.choices[0]?.delta?.content || "";
+      el._body.textContent = m.text; caption(m.text);
+      $("msgs").scrollTop = $("msgs").scrollHeight;
+      const cut = Math.max(m.text.lastIndexOf(". "), m.text.lastIndexOf("! "), m.text.lastIndexOf("? "), m.text.lastIndexOf("\n"));
+      if (cut + 1 > spoken) { sayPart(m.text.slice(spoken, cut + 1), false); spoken = cut + 1; }
+    }
+    sayPart(m.text.slice(spoken), true);
+  } finally { store.set("brainBusy", ""); }
 }
 
 /* ---------- Scrubber: blank obvious personal details ---------- */
@@ -551,7 +879,7 @@ $("approveSend").onclick = async () => {
   } catch (e) {
     m.text = e.message || String(e);
   }
-  el._body.textContent = m.text;
+  el._body.textContent = m.text; caption(m.text);
   busy = false;
   $("msgs").scrollTop = $("msgs").scrollHeight;
   say(m.text);
@@ -559,26 +887,495 @@ $("approveSend").onclick = async () => {
 };
 
 async function askBig(q) {
-  if (!state.apiKey) throw new Error("Add an API key in Settings (⚙︎) first.");
-  const model = state.bigModel || DEFAULT_MODELS[state.provider];
-  const opts = { method: "POST", cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" };
-  if (state.provider === "anthropic") {
-    const r = await fetch("https://api.anthropic.com/v1/messages", { ...opts,
-      headers: { "x-api-key": state.apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json",
-                 "anthropic-dangerous-direct-browser-access": "true" },
-      body: JSON.stringify({ model, max_tokens: 1024, system: PERSONA_BIG, messages: [{ role: "user", content: q }] }) });
-    const j = await r.json();
-    if (!r.ok) throw new Error("Big brain error: " + (j.error?.message || r.status));
-    return j.content.map(b => b.text || "").join("");
-  } else {
-    const r = await fetch("https://openrouter.ai/api/v1/chat/completions", { ...opts,
-      headers: { "Authorization": "Bearer " + state.apiKey, "content-type": "application/json" },
-      body: JSON.stringify({ model, max_tokens: 1024,
-        messages: [{ role: "system", content: PERSONA_BIG }, { role: "user", content: q }] }) });
-    const j = await r.json();
-    if (!r.ok) throw new Error("Big brain error: " + (j.error?.message || r.status));
-    return j.choices[0].message.content;
+  if (!state.apiKey) throw new Error("Add your big brain key in Settings (⚙︎) first.");
+  const prov = state.provider || "openrouter";
+  const model = state.bigModel || DEFAULT_MODELS[prov];
+  if (!model) throw new Error("Type a model name in Settings (⚙︎).");
+  const base = { method: "POST", cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" };
+  let r, j;
+  try {
+    if (prov === "anthropic") {
+      r = await fetch("https://api.anthropic.com/v1/messages", { ...base,
+        headers: { "x-api-key": state.apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json",
+                   "anthropic-dangerous-direct-browser-access": "true" },
+        body: JSON.stringify({ model, max_tokens: 1024, system: PERSONA_BIG, messages: [{ role: "user", content: q }] }) });
+    } else {
+      const url = prov === "custom" ? state.baseUrl : ENDPOINTS[prov];
+      if (!url) throw new Error("Add the service URL in Settings (⚙︎).");
+      r = await fetch(url, { ...base,
+        headers: { "Authorization": "Bearer " + state.apiKey, "content-type": "application/json" },
+        body: JSON.stringify({ model, max_tokens: 1024,
+          messages: [{ role: "system", content: PERSONA_BIG }, { role: "user", content: q }] }) });
+    }
+  } catch { throw new Error("Couldn't reach the big brain. Check your internet. (Some services block calls from web pages.)"); }
+  j = await r.json().catch(() => ({}));
+  if (r.status === 429) throw new Error("The big brain is busy or you've hit your limit. Try again in a bit.");
+  if (r.status === 401 || r.status === 403) throw new Error("The service didn't accept the key. Paste it again in Settings.");
+  if (!r.ok) throw new Error("Big brain error: " + (j.error?.message || j[0]?.error?.message || r.status));
+  if (prov === "anthropic") return (j.content || []).map(b => b.text || "").join("") || "(No answer came back.)";
+  return j.choices?.[0]?.message?.content || "(No answer came back. Try again.)";
+}
+
+/* ---------- Bring a conversation to Claude (copy, then paste in the Claude app) ---------- */
+const recent = (n) => state.messages.slice(-n).filter(m => m.text)
+  .map(m => (m.role === "me" ? "Me: " : m.role === "big" ? "Big brain: " : "Friday: ") + m.text.replace(/^🧠 /, "")).join("\n");
+const HANDOFF = "From my Friday app. Let's pick this up:\n\n";
+function openClaudeSheet() {
+  if (!state.messages.length) { alert("Nothing to bring over yet. Talk to Friday first."); return; }
+  $("claudeText").value = HANDOFF + scrub(recent(20));
+  $("claudeSheet").classList.remove("hidden");
+}
+$("claudeBtn").onclick = $("vClaudeBtn").onclick = openClaudeSheet;
+$("cAllBtn").onclick = () => { $("claudeText").value = HANDOFF + scrub(recent(20)); };
+$("cKeyBtn").onclick = async () => {
+  if (!engine) { $("claudeText").value = HANDOFF + scrub(recent(8)) + "\n\n(Friday's local brain isn't loaded, so this is the last few messages instead of key points.)"; return; }
+  $("claudeText").value = "Writing key points…";
+  try {
+    const r = await engine.chat.completions.create({ max_tokens: 256, temperature: 0.3, messages: [
+      { role: "system", content: "Summarise this conversation as 3 to 6 short bullet points: the idea or problem, what was decided, and open questions. Bullets only." },
+      { role: "user", content: recent(20) } ] });
+    $("claudeText").value = HANDOFF + "Key points:\n" + scrub(r.choices[0].message.content.trim());
+  } catch { $("claudeText").value = HANDOFF + scrub(recent(8)); }
+};
+$("claudeCancel").onclick = () => $("claudeSheet").classList.add("hidden");
+$("claudeCopy").onclick = async () => {
+  const text = $("claudeText").value;
+  try { await navigator.clipboard.writeText(text); }
+  catch { $("claudeText").select(); document.execCommand("copy"); }
+  $("claudeSheet").classList.add("hidden");
+  window.open("https://claude.ai/new", "_blank");
+};
+
+/* ---------- Family sharing: conversations as encrypted files ----------
+   AES-256-GCM, key from the share code (PBKDF2, 600k rounds). Sent through the
+   iPhone share sheet (AirDrop, Messages, WhatsApp…). No server involved. */
+async function codeKey(code, salt) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 600000, hash: "SHA-256" }, base,
+    { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+$("shareOutBtn").onclick = () => {
+  if (!state.messages.length) { alert("Nothing to share yet."); return; }
+  $("settings").classList.add("hidden");
+  $("shareText").value = recent(20); $("shareCode").value = "";
+  $("shareSheet").classList.remove("hidden");
+};
+$("sAllBtn").onclick = () => { $("shareText").value = recent(20); };
+$("sKeyBtn").onclick = async () => {
+  $("cKeyBtn").click();                                   // reuse the key-points writer
+  const wait = () => new Promise(r => setTimeout(r, 300));
+  for (let i = 0; i < 100 && /^Writing/.test($("claudeText").value); i++) await wait();
+  $("shareText").value = $("claudeText").value.replace(HANDOFF, "");
+};
+$("shareCancel").onclick = () => $("shareSheet").classList.add("hidden");
+$("shareGo").onclick = async () => {
+  const code = $("shareCode").value, text = $("shareText").value.trim();
+  if (code.length < 6) { alert("Use a share code of at least 6 characters."); return; }
+  if (!text) return;
+  $("shareGo").disabled = true;
+  try {
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const payload = JSON.stringify({ from: $("shareFrom").value.trim().slice(0, 40) || "someone", at: Date.now(), text });
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await codeKey(code, salt), new TextEncoder().encode(payload));
+    const file = new File([JSON.stringify({ fridayShare: 1, salt: b64(salt), iv: b64(iv), ct: b64(ct) })],
+      `friday-${new Date().toISOString().slice(0, 10)}.fridayshare`, { type: "application/json" });
+    $("shareCode").value = "";
+    if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: "Friday conversation" });
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+    $("shareSheet").classList.add("hidden");
+  } catch (e) { if (e?.name !== "AbortError") alert("Couldn't share: " + (e.message || e)); }
+  $("shareGo").disabled = false;
+};
+$("shareInBtn").onclick = () => $("shareFile").click();
+$("shareFile").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  try {
+    const box = JSON.parse(await f.text());
+    if (!box.fridayShare) throw new Error("bad");
+    const code = prompt("Enter the share code they told you:");
+    if (!code) return;
+    let data;
+    try {
+      const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(box.iv) }, await codeKey(code, unb64(box.salt)), unb64(box.ct));
+      data = JSON.parse(new TextDecoder().decode(pt));
+    } catch { alert("Wrong share code."); return; }
+    $("settings").classList.add("hidden");
+    addMessage({ role: "shared", from: String(data.from).slice(0, 40), text: String(data.text) });
+    addMessage({ role: "friday", text: `Got it. ${data.from} shared a conversation with you. Ask me anything about it.` });
+    await saveVault();
+  } catch { alert("That isn't a Friday shared file."); }
+};
+
+/* ---------- Daily checklist: empty until the owner makes one ----------
+   "Make a checklist: history, music and drawing"  ·  "at least 2 a day"
+   "Add physics to my checklist"  ·  "Remove drawing from my checklist"
+   "Done with music"  ·  "What's my checklist"  ·  "Clear my checklist" */
+const items = () => state.learnItems || [];
+const goal = () => Math.max(1, Math.min(state.learnGoal || 2, items().length || 1));
+const slug = (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "item";
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const doneToday = () => ((state.learn || {})[dayKey()] || []).filter(id => items().some(i => i.id === id));
+function streak() {
+  if (!items().length) return 0;
+  let n = 0; const d = new Date();
+  if (doneToday().length < goal()) d.setDate(d.getDate() - 1);
+  while (((state.learn || {})[dayKey(d)] || []).length >= goal()) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function splitList(t) {
+  return t.split(/\n|,|;|\band\b|\s&\s/i).map(x => x.replace(/^[\s\-•*\d.)]+/, "").replace(/[.!?]+$/, "").trim())
+          .filter(x => x && x.length <= 60 && !/^(at least|every ?day|a day|daily)/i.test(x));
+}
+function setItems(names) {
+  const seen = new Set();
+  state.learnItems = names.map(n => n.charAt(0).toUpperCase() + n.slice(1))
+    .filter(n => { const k = slug(n); if (seen.has(k)) return false; seen.add(k); return true; })
+    .slice(0, 20).map(n => ({ id: slug(n), name: n }));
+  saveVault(); syncLearnBtn();
+}
+function setDone(id, on) {
+  state.learn = state.learn || {};
+  const k = dayKey(), cur = new Set(state.learn[k] || []);
+  on ? cur.add(id) : cur.delete(id);
+  state.learn[k] = [...cur];
+  const cutoff = dayKey(new Date(Date.now() - 400 * 86400000));
+  for (const old of Object.keys(state.learn)) if (old < cutoff) delete state.learn[old];
+  saveVault(); syncLearnBtn();
+}
+function syncLearnBtn() { $("learnBtn").classList.toggle("todo", items().length > 0 && doneToday().length < goal()); }
+function renderLearn() {
+  const done = doneToday();
+  $("learnList").innerHTML = "";
+  $("learnHelp").textContent = items().length
+    ? `Do at least ${goal()} a day. Tick them here, or tell Friday “done with ${items()[0].name.toLowerCase()}”.`
+    : "No checklist yet. Tell Friday “make a checklist: history, music and drawing, at least 2 a day”, or tap Edit checklist below.";
+  for (const it of items()) {
+    const row = document.createElement("label");
+    row.className = "learnRow" + (done.includes(it.id) ? " done" : "");
+    const box = document.createElement("input"); box.type = "checkbox"; box.checked = done.includes(it.id);
+    box.onchange = () => { setDone(it.id, box.checked); renderLearn(); };
+    const b = document.createElement("b"); b.textContent = it.name;
+    row.append(box, b); $("learnList").append(row);
   }
+  const n = done.length, st = streak();
+  $("learnStatus").textContent = !items().length ? "" :
+    (n >= goal() ? `✅ ${n} done. Goal reached!` : `${n} of ${goal()} done today.`) + (st ? ` Streak: ${st} day${st > 1 ? "s" : ""} 🔥` : "");
+  $("learnItemsBox").value = items().map(i => i.name).join("\n");
+  $("learnGoalBox").value = state.learnGoal || 2;
+  $("learnEdit").open = !items().length;
+}
+$("learnBtn").onclick = () => { renderLearn(); $("learnSheet").classList.remove("hidden"); };
+$("learnClose").onclick = () => $("learnSheet").classList.add("hidden");
+$("learnSave").onclick = () => {
+  setItems(splitList($("learnItemsBox").value.replace(/,/g, "\n")));
+  state.learnGoal = Math.max(1, parseInt($("learnGoalBox").value) || 2);
+  saveVault(); renderLearn();
+};
+function learnSummary() {
+  if (!items().length) return "The user has no daily checklist yet; if he asks, tell him to say “make a checklist:” followed by the items.";
+  const done = doneToday();
+  return `The user's daily checklist (goal: at least ${goal()} a day): ` +
+    items().map(i => `${i.name} (${done.includes(i.id) ? "done today" : "not yet"})`).join(", ") +
+    `. Streak: ${streak()} days. If he asks for ideas, suggest one short, practical activity for an item that isn't done.`;
+}
+function matchItems(t) {
+  return items().filter(i => {
+    const name = i.name.toLowerCase();
+    if (t.includes(name)) return true;
+    return name.split(/[^a-z0-9]+/).filter(w => w.length >= 4).some(w => new RegExp("\\b" + w.slice(0, Math.max(4, w.length - 2))).test(t));
+  });
+}
+function learnCommand(text) {
+  const t = text.toLowerCase().trim();
+  const goalMatch = t.match(/at least (\d+|one|two|three|four|five)/);
+  const num = goalMatch ? ({ one: 1, two: 2, three: 3, four: 4, five: 5 }[goalMatch[1]] || parseInt(goalMatch[1])) : null;
+
+  let m = t.match(/^(?:friday[,\s]*)?(?:please\s+)?(?:make|create|start|set up|new|build)\s+(?:me\s+)?(?:a|my)?\s*(?:new\s+)?(?:daily\s+)?check ?list\b[\s:,-]*(?:with|of|for)?[\s:]*(.*)$/);
+  if (m) {
+    const names = splitList(text.slice(text.length - m[1].length));
+    if (num) state.learnGoal = num;
+    if (!names.length) return "Sure. Tell me what's on it, like: make a checklist: history, music and drawing, at least 2 a day.";
+    setItems(names);
+    return `Done. Your checklist: ${items().map(i => i.name).join(", ")}. Goal: at least ${goal()} a day.`;
+  }
+  if ((m = t.match(/^(?:please\s+)?add\s+(.+?)\s+to\s+(?:my\s+|the\s+)?check ?list/))) {
+    const names = splitList(text.substr(t.indexOf(m[1]), m[1].length));
+    setItems([...items().map(i => i.name), ...names]);
+    return `Added. Your checklist: ${items().map(i => i.name).join(", ")}.`;
+  }
+  if ((m = t.match(/^(?:please\s+)?(?:remove|delete|take)\s+(.+?)\s+(?:off|from)\s+(?:my\s+|the\s+)?check ?list/))) {
+    const gone = matchItems(m[1]);
+    if (!gone.length) return `I couldn't find ${m[1]} on your checklist.`;
+    setItems(items().filter(i => !gone.includes(i)).map(i => i.name));
+    return `Removed ${gone.map(i => i.name).join(" and ")}.` + (items().length ? ` Left: ${items().map(i => i.name).join(", ")}.` : " Your checklist is empty now.");
+  }
+  if (/\b(clear|delete|reset)\s+(my\s+|the\s+)?check ?list\b/.test(t)) { setItems([]); return "Checklist cleared."; }
+  if (num && /check ?list|a day|every ?day|daily/.test(t) && items().length) { state.learnGoal = num; saveVault(); syncLearnBtn(); return `Got it, at least ${goal()} a day.`; }
+  if (/\b(check ?list|what('?s| is) left|what should i (learn|study|do) today)\b/.test(t)) {
+    if (!items().length) return "You don't have a checklist yet. Say: make a checklist, then the things you want to do each day.";
+    const done = doneToday(), left = items().filter(i => !done.includes(i.id));
+    if (done.length >= goal()) return `Goal reached, ${done.length} done today.` + (left.length ? ` Bonus if you want: ${left.map(i => i.name).join(", ")}.` : "");
+    return `${done.length} of ${goal()} done. Still to pick from: ${left.map(i => i.name).join(", ")}.`;
+  }
+  if (items().length && /\b(done|did|finished|completed|ticked?|mark)\b/.test(t)) {
+    const hit = matchItems(t);
+    if (!hit.length) return null;
+    hit.forEach(i => setDone(i.id, true));
+    const n = doneToday().length;
+    return `Nice, ${hit.map(i => i.name).join(" and ")} ticked. ` + (n >= goal() ? `That's ${n} today, goal reached.` : `${n} of ${goal()}.`);
+  }
+  return null;
+}
+
+/* ---------- Open websites and apps ----------
+   Friday only builds a link and hands it to the phone. Nothing is sent anywhere first. */
+function openCommand(text) {
+  const t = text.trim().replace(/^friday[,\s]+/i, "").replace(/[.!?]+$/, "");
+  let m = t.match(/^(?:play|put on|find|search(?: for)?|show me)\s+(.+?)\s+on\s+(youtube|spotify)$/i)
+       || t.match(/^(?:play|put on)\s+(.+)$/i);
+  if (m) {
+    const q = m[1].replace(/^(?:a|the|some)\s+/i, "").replace(/\s+(?:video|song)$/i, "");
+    const app = (m[2] || (/\b(video|vlog|youtube|mrbeast|trailer)\b/i.test(t) ? "youtube" : "spotify")).toLowerCase();
+    const e = encodeURIComponent(q);
+    return app === "youtube"
+      ? { say: `Pulling up ${q} on YouTube, sir. Tap the one you want.`, url: `youtube://www.youtube.com/results?search_query=${e}`, web: `https://www.youtube.com/results?search_query=${e}` }
+      : { say: `Finding ${q} on Spotify, sir.`, url: `spotify:search:${e}`, web: `https://open.spotify.com/search/${e}` };
+  }
+  // Directions
+  if ((m = t.match(/^(?:directions|navigate|take me|get me|how do i get)\s+(?:to\s+)?(.+)$/i)) && !/website|site/i.test(m[1]))
+    return { say: `Getting directions to ${m[1]}, sir.`, url: "maps://?daddr=" + encodeURIComponent(m[1]), web: "https://maps.apple.com/?daddr=" + encodeURIComponent(m[1]) };
+  if ((m = t.match(/^(?:where is|find|show me)\s+(?:the\s+)?(?:nearest\s+)?(.+?)\s+(?:near me|nearby|on the map)$/i)))
+    return { say: `Finding ${m[1]} near you, sir.`, url: "maps://?q=" + encodeURIComponent(m[1]), web: "https://maps.apple.com/?q=" + encodeURIComponent(m[1]) };
+  // Messages: hand over to the "Friday messages" Siri shortcut, or pre-fill a text
+  if (/^(?:send|write)\s+(?:a\s+)?(?:message|text|whatsapp)$/i.test(t) || /^message someone$/i.test(t))
+    return { say: "Handing you to Friday messages, sir.", url: "shortcuts://run-shortcut?name=" + encodeURIComponent("Friday messages") };
+  if ((m = t.match(/^(?:whatsapp|send a whatsapp)\s+(?:saying\s+|that\s+)?(.+)$/i)))
+    return { say: "Opening WhatsApp with your message, sir. Pick who it goes to.", url: "whatsapp://send?text=" + encodeURIComponent(m[1]) };
+  if ((m = t.match(/^(?:text|message)\s+(?:someone\s+)?(?:saying|that)\s+(.+)$/i)))
+    return { say: "Opening Messages with your text, sir. Pick who it goes to.", url: "sms:&body=" + encodeURIComponent(m[1]) };
+  if ((m = t.match(/^(?:email|send an email|write an email)\s+(?:to\s+)?(\S+@\S+)?\s*(?:about|saying)?\s*(.*)$/i)))
+    return { say: "Opening a new email, sir.", url: `mailto:${m[1] || ""}?subject=${encodeURIComponent(m[2] || "")}` };
+  if ((m = t.match(/^call\s+([+\d][\d\s-]{5,})$/i)))
+    return { say: "Calling, sir.", url: "tel:" + m[1].replace(/[\s-]/g, "") };
+  if (/^call\s+/i.test(t))
+    return { say: "I can't see your contacts yet, sir. Connect Google in Settings, or give me the number.", url: null };
+  // Any of your Siri shortcuts
+  if ((m = t.match(/^run(?: my)?(?: shortcut)?\s+(.+?)(?:\s+shortcut)?$/i)))
+    return { say: `Running ${m[1]}, sir.`, url: "shortcuts://run-shortcut?name=" + encodeURIComponent(m[1]) };
+  // Web search
+  if ((m = t.match(/^(?:search|google|look up|search the web for|search for)\s+(.+)$/i)))
+    return { say: `Searching ${m[1]}, sir.`, url: "https://duckduckgo.com/?q=" + encodeURIComponent(m[1]) };
+  m = t.match(/^(?:open|go to|pull up|launch|take me to|start)\s+(.+)$/i);
+  if (!m) return null;
+  const target = m[1].replace(/^(?:the\s+|my\s+)?(?:website\s+|site\s+)?/i, "").replace(/\s+(?:website|site|app)$/i, "").trim();
+  const APPS = {
+    youtube: ["youtube://", "https://www.youtube.com"], spotify: ["spotify:", "https://open.spotify.com"],
+    whatsapp: ["whatsapp://", "https://web.whatsapp.com"], instagram: ["instagram://app", "https://www.instagram.com"],
+    tiktok: ["snssdk1233://", "https://www.tiktok.com"], gmail: ["googlegmail://", "https://mail.google.com"],
+    mail: ["message://", null], maps: ["maps://", "https://maps.apple.com"], "google maps": ["comgooglemaps://", "https://maps.google.com"],
+    calendar: ["calshow://", null], notes: ["mobilenotes://", null], reminders: ["x-apple-reminderkit://", null],
+    photos: ["photos-redirect://", null], music: ["music://", null], "apple music": ["music://", null],
+    messages: ["sms:", null], facetime: ["facetime://", null], shortcuts: ["shortcuts://", null],
+    netflix: ["nflx://", "https://www.netflix.com"], telegram: ["tg://", "https://web.telegram.org"],
+    discord: ["discord://", "https://discord.com/app"], x: ["twitter://", "https://x.com"], twitter: ["twitter://", "https://x.com"],
+    reddit: ["reddit://", "https://www.reddit.com"], github: ["github://", "https://github.com"],
+    grab: ["grab://", "https://www.grab.com"], claude: ["claude://", "https://claude.ai"], chatgpt: ["chatgpt://", "https://chatgpt.com"],
+  };
+  const app = APPS[target.toLowerCase()];
+  if (app) return { say: `Opening ${target}, sir.`, url: app[0], web: app[1] };
+  if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(target.replace(/\s+dot\s+/gi, "."))) {
+    const dom = target.replace(/\s+dot\s+/gi, ".");
+    return { say: `Opening ${dom}, sir.`, url: "https://" + dom.replace(/^https?:\/\//, "") };
+  }
+  // Anything else: DuckDuckGo's "I'm feeling lucky" jumps to the top result, privately.
+  return { say: `Opening ${target}, sir.`, url: "https://duckduckgo.com/?q=" + encodeURIComponent("\\ " + target) };
+}
+
+/* ---------- Timers (work while Friday is open on screen) ---------- */
+const timers = [];
+function timerCommand(text) {
+  const t = text.toLowerCase();
+  let m = t.match(/(?:set\s+)?(?:a\s+)?timer\s+(?:for\s+)?(\d+|an?|one|two|three|five|ten|fifteen|twenty|thirty)\s*(second|sec|minute|min|hour|hr)s?/)
+       || t.match(/(\d+|an?|one|two|three|five|ten|fifteen|twenty|thirty)\s*(second|sec|minute|min|hour|hr)s?\s+timer/);
+  if (m) {
+    const words = { a: 1, an: 1, one: 1, two: 2, three: 3, five: 5, ten: 10, fifteen: 15, twenty: 20, thirty: 30 };
+    const n = words[m[1]] || parseInt(m[1]), unit = m[2].startsWith("h") ? 3600 : m[2].startsWith("m") ? 60 : 1;
+    const label = `${n} ${m[2].startsWith("h") ? "hour" : m[2].startsWith("m") ? "minute" : "second"}${n > 1 ? "s" : ""}`;
+    const id = setTimeout(() => {
+      const msg = `Sir, your ${label} timer is done.`;
+      addMessage({ role: "friday", text: msg }); caption(msg); say(msg, true);
+      try { navigator.vibrate?.([400, 200, 400]); } catch {}
+      timers.splice(timers.indexOf(id), 1);
+    }, n * unit * 1000);
+    timers.push(id);
+    return `Timer set for ${label}, sir. Keep me open on screen; for timers while I'm closed, say "Hey Siri, set a timer".`;
+  }
+  if (/\b(cancel|stop)\b.*\btimers?\b/.test(t)) { timers.splice(0).forEach(clearTimeout); return "Timers cancelled, sir."; }
+  return null;
+}
+
+function launch(url, web) {
+  if (!url) return;
+  const a = document.createElement("a"); a.href = url; a.rel = "noopener noreferrer";
+  if (/^https:/.test(url)) a.target = "_blank";
+  document.body.append(a); a.click(); a.remove();
+  // If the app isn't installed, fall back to the website.
+  if (web) setTimeout(() => { if (!document.hidden) { const b = document.createElement("a"); b.href = web; b.target = "_blank"; b.rel = "noopener noreferrer"; document.body.append(b); b.click(); b.remove(); } }, 1500);
+}
+
+/* ---------- Connections: Google, Spotify, YouTube ----------
+   Sign-ins use the services' own login pages and come back to this page.
+   Tokens are kept in the encrypted vault. Results are read aloud and only ever
+   given to the small brain on this phone. */
+const REDIRECT = location.origin + location.pathname;
+const G_SCOPES = ["https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/calendar.readonly",
+  "https://www.googleapis.com/auth/contacts.readonly", "https://www.googleapis.com/auth/drive.metadata.readonly"].join(" ");
+const rnd = (n = 32) => b64(crypto.getRandomValues(new Uint8Array(n))).replace(/[+/=]/g, c => ({ "+": "-", "/": "_", "=": "" }[c]));
+const ss = { get(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } },
+             set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} }, del(k) { try { sessionStorage.removeItem(k); } catch {} } };
+
+// 1) Coming back from a login page: stash the result until Friday is unlocked.
+(() => {
+  const h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search);
+  const want = ss.get("oauth");
+  if (!want) return;
+  const got = h.get("state") || q.get("state");
+  if (!got) return;
+  if (got === want.state) {
+    if (want.provider === "google" && h.get("access_token"))
+      ss.set("oauthDone", { provider: "google", token: h.get("access_token"), exp: Date.now() + (parseInt(h.get("expires_in")) || 3600) * 1000 - 60000 });
+    if (want.provider === "spotify" && q.get("code"))
+      ss.set("oauthDone", { provider: "spotify", code: q.get("code"), verifier: want.verifier });
+  }
+  ss.del("oauth");
+  history.replaceState(null, "", REDIRECT);
+})();
+
+// 2) After unlock: save it.
+async function finishOAuth() {
+  const d = ss.get("oauthDone"); if (!d) return; ss.del("oauthDone");
+  try {
+    if (d.provider === "google") { state.google = { token: d.token, exp: d.exp }; addMessage({ role: "friday", text: "Google is connected, sir. Try “check my email”, “what's on my calendar today”, “call Rao” or “find my notes in Drive”." }); }
+    if (d.provider === "spotify") {
+      const r = await fetch("https://accounts.spotify.com/api/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ grant_type: "authorization_code", code: d.code, redirect_uri: REDIRECT, client_id: state.spClientId, code_verifier: d.verifier }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error_description || j.error);
+      state.spotify = { token: j.access_token, exp: Date.now() + j.expires_in * 1000 - 60000, refresh: j.refresh_token };
+      addMessage({ role: "friday", text: "Spotify is connected, sir. Try “play Blinding Lights on Spotify”." });
+    }
+    await saveVault();
+  } catch (e) { addMessage({ role: "friday", text: "Sign-in didn't finish: " + (e.message || e) }); }
+}
+
+// 3) Starting a login.
+$("gConnect").onclick = async () => {
+  saveConnFields(); await saveVault();
+  if (!state.gClientId) { alert("Paste your Google client ID first (see the guide)."); return; }
+  const st = rnd(); ss.set("oauth", { provider: "google", state: st });
+  location.href = "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({ client_id: state.gClientId, redirect_uri: REDIRECT,
+    response_type: "token", scope: G_SCOPES, state: st, include_granted_scopes: "true", prompt: state.google ? "" : "consent" });
+};
+$("spConnect").onclick = async () => {
+  saveConnFields(); await saveVault();
+  if (!state.spClientId) { alert("Paste your Spotify client ID first (see the guide)."); return; }
+  const verifier = rnd(48), st = rnd();
+  const challenge = b64(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))).replace(/[+/=]/g, c => ({ "+": "-", "/": "_", "=": "" }[c]));
+  ss.set("oauth", { provider: "spotify", state: st, verifier });
+  location.href = "https://accounts.spotify.com/authorize?" + new URLSearchParams({ client_id: state.spClientId, response_type: "code", redirect_uri: REDIRECT,
+    code_challenge_method: "S256", code_challenge: challenge, state: st, scope: "user-read-private" });
+};
+
+// API helpers
+class NeedConnect extends Error {}
+async function gApi(url) {
+  if (!state.google?.token) throw new NeedConnect("Google isn't connected yet, sir. Settings, Connections, Connect Google.");
+  if (Date.now() > state.google.exp) throw new NeedConnect("Your Google sign-in has expired, sir. It lasts an hour. Settings, then Connect Google again.");
+  const r = await fetch(url, { headers: { Authorization: "Bearer " + state.google.token }, cache: "no-store", referrerPolicy: "no-referrer" });
+  if (r.status === 401) { state.google.exp = 0; throw new NeedConnect("Google needs you to sign in again, sir. Settings, Connect Google."); }
+  if (!r.ok) throw new Error("Google said " + r.status);
+  return r.json();
+}
+async function spToken() {
+  if (!state.spotify?.refresh) return null;
+  if (Date.now() < state.spotify.exp) return state.spotify.token;
+  const r = await fetch("https://accounts.spotify.com/api/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: state.spotify.refresh, client_id: state.spClientId }) });
+  const j = await r.json(); if (!r.ok) { state.spotify = null; return null; }
+  state.spotify = { token: j.access_token, exp: Date.now() + j.expires_in * 1000 - 60000, refresh: j.refresh_token || state.spotify.refresh };
+  return state.spotify.token;
+}
+const hdr = (m, name) => (m.payload?.headers || []).find(h => h.name.toLowerCase() === name)?.value || "";
+const who = (from) => from.replace(/<.*>/, "").replace(/"/g, "").trim() || from;
+const timeOf = (e) => e.start?.dateTime ? new Date(e.start.dateTime).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "all day";
+
+async function connectorCommand(text) {
+  const t = text.trim().replace(/^friday[,\s]+/i, "").replace(/[.!?]+$/, "");
+  let m;
+  try {
+    // Google (only once connected; before that, these fall through to the usual answers)
+    if (state.google && /\b(check|read|any|new|unread|latest)\b.*\b(e-?mails?|inbox|gmail)\b|^(?:e-?mails?|inbox)$/i.test(t)) {
+      const list = await gApi("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=5&q=" + encodeURIComponent("is:unread in:inbox"));
+      if (!list.messages?.length) return { say: "No unread emails, sir. Inbox is clear." };
+      const msgs = await Promise.all(list.messages.map(x => gApi(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${x.id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`)));
+      return { say: `${list.resultSizeEstimate > 5 ? "Here are your latest 5 unread" : `You have ${msgs.length} unread`}, sir. ` +
+        msgs.map(x => `From ${who(hdr(x, "from"))}: ${hdr(x, "subject") || "no subject"}.`).join(" ") };
+    }
+    if (state.google && (m = t.match(/^(?:search|find)\s+(?:my\s+)?e-?mails?\s+(?:from|about|for)\s+(.+)$/i))) {
+      const list = await gApi("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=3&q=" + encodeURIComponent(m[1]));
+      if (!list.messages?.length) return { say: `Nothing found for ${m[1]}, sir.` };
+      const msgs = await Promise.all(list.messages.map(x => gApi(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${x.id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`)));
+      return { say: `Found these, sir. ` + msgs.map(x => `From ${who(hdr(x, "from"))}: ${hdr(x, "subject")}. ${x.snippet?.slice(0, 120) || ""}`).join(" ") };
+    }
+    // Calendar
+    if (state.google && (m = t.match(/\b(?:calendar|schedule|plans?|on)\b.*\b(today|tomorrow|this week)\b|\b(?:what'?s|what is)\s+(?:on\s+)?(today|tomorrow)\b/i))) {
+      const when = (m[1] || m[2]).toLowerCase(), start = new Date(); start.setHours(0, 0, 0, 0);
+      if (when === "tomorrow") start.setDate(start.getDate() + 1);
+      const end = new Date(start); end.setDate(end.getDate() + (when === "this week" ? 7 : 1));
+      const j = await gApi("https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=10&timeMin=" +
+        start.toISOString() + "&timeMax=" + end.toISOString());
+      if (!j.items?.length) return { say: `Nothing on your Google Calendar ${when}, sir.` };
+      return { say: `${when[0].toUpperCase() + when.slice(1)}, sir: ` + j.items.map(e => `${timeOf(e)}, ${e.summary || "busy"}`).join(". ") + "." };
+    }
+    // Contacts → call
+    if (state.google && (m = t.match(/^(?:call|ring|phone)\s+(.+)$/i)) && !/^[+\d][\d\s-]{5,}$/.test(m[1])) {
+      await gApi("https://people.googleapis.com/v1/people:searchContacts?query=&readMask=names");   // warm-up Google asks for
+      const j = await gApi("https://people.googleapis.com/v1/people:searchContacts?readMask=names,phoneNumbers&query=" + encodeURIComponent(m[1]));
+      const p = (j.results || []).map(r => r.person).find(x => x.phoneNumbers?.length);
+      if (!p) return { say: `I couldn't find a number for ${m[1]} in your Google contacts, sir.` };
+      const name = p.names?.[0]?.displayName || m[1];
+      return { say: `Calling ${name}, sir.`, url: "tel:" + p.phoneNumbers[0].value.replace(/[^\d+]/g, "") };
+    }
+    // Drive
+    if (state.google && (m = t.match(/^(?:find|open|search)\s+(?:my\s+)?(.+?)\s+(?:in|on|from)\s+(?:google\s+)?drive$/i))) {
+      const q = `name contains '${m[1].replace(/'/g, "\\'")}' and trashed = false`;
+      const j = await gApi("https://www.googleapis.com/drive/v3/files?pageSize=3&fields=files(name,webViewLink)&q=" + encodeURIComponent(q));
+      if (!j.files?.length) return { say: `No Drive files matching ${m[1]}, sir.` };
+      return { say: `Opening ${j.files[0].name}, sir.` + (j.files.length > 1 ? ` I also found ${j.files.slice(1).map(f => f.name).join(" and ")}.` : ""), url: j.files[0].webViewLink };
+    }
+    // Exact YouTube video
+    if (state.ytKey && ((m = t.match(/^(?:play|put on|show me)\s+(.+?)\s+on\s+youtube$/i)) || ((m = t.match(/^(?:play|put on)\s+(.+)$/i)) && /\b(video|vlog|youtube|mrbeast|trailer)\b/i.test(t) && !/spotify/i.test(t)))) {
+      const q = m[1].replace(/^(?:a|the)\s+/i, "").replace(/\s+video$/i, "");
+      const r = await fetch("https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=1&q=" + encodeURIComponent(q) + "&key=" + encodeURIComponent(state.ytKey), { referrerPolicy: "strict-origin" });
+      const j = await r.json();
+      if (!r.ok) return { say: "YouTube didn't accept the key, sir. Check it in Settings." };
+      const v = j.items?.[0]; if (!v) return { say: `No video found for ${q}, sir.` };
+      const title = v.snippet.title.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+      return { say: `Playing ${title}, sir.`, url: `youtube://www.youtube.com/watch?v=${v.id.videoId}`, web: `https://www.youtube.com/watch?v=${v.id.videoId}` };
+    }
+    // Exact Spotify song
+    if ((m = t.match(/^(?:play|put on)\s+(.+?)\s+on\s+spotify$/i)) && state.spotify?.refresh) {
+      const tok = await spToken(); if (!tok) return { say: "Spotify needs you to connect again, sir. Settings, Connect Spotify." };
+      const r = await fetch("https://api.spotify.com/v1/search?type=track&limit=1&q=" + encodeURIComponent(m[1]), { headers: { Authorization: "Bearer " + tok } });
+      const j = await r.json(); const tr = j.tracks?.items?.[0];
+      if (!tr) return { say: `Couldn't find ${m[1]} on Spotify, sir.` };
+      return { say: `Playing ${tr.name} by ${tr.artists.map(a => a.name).join(", ")}, sir.`, url: tr.uri, web: tr.external_urls?.spotify };
+    }
+  } catch (e) {
+    if (e instanceof NeedConnect) return { say: e.message };
+    return { say: "That didn't work, sir: " + (e.message || e) };
+  }
+  return null;
 }
 
 /* ---------- Sending ---------- */
@@ -591,11 +1388,18 @@ async function send() {
   $("input").value = ""; autosize();
   if (TRIGGER.test(text)) { openApproval(text.replace(TRIGGER, "") || lastMine()); return; }
   addMessage({ role: "me", text });
+  const conn = await connectorCommand(text);  // Gmail, Calendar, Contacts, Drive, exact YouTube/Spotify
+  if (conn) { addMessage({ role: "friday", text: conn.say }); caption(conn.say); say(conn.say); saveVault(); if (conn.url) launch(conn.url, conn.web); return; }
+  const go = openCommand(text);              // "open github", "play MrBeast on YouTube", "play lo-fi on Spotify"
+  if (go) { addMessage({ role: "friday", text: go.say }); caption(go.say); say(go.say); saveVault(); launch(go.url, go.web); return; }
+  const quick = timerCommand(text) || learnCommand(text);          // checklist answers instantly, no AI needed
+  if (quick) { addMessage({ role: "friday", text: quick }); caption(quick); say(quick); saveVault(); return; }
   busy = true;
   try { await askLocal(text); }
-  catch (e) { const m = state.messages[state.messages.length - 1]; m.text = "Something went wrong: " + (e.message || e); renderAll(); }
+  catch (e) { const m = state.messages[state.messages.length - 1]; m.text = "Something went wrong: " + (e.message || e); renderAll(); say(m.text); }
   busy = false;
   saveVault();
+  if (talkMode && !speechSynthesis.speaking && !speechSynthesis.pending) listen();
 }
 $("send").onclick = send;
 $("input").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !matchMedia("(pointer: coarse)").matches) { e.preventDefault(); send(); } };
@@ -648,22 +1452,42 @@ $("forgetCtx").onclick = async () => {
   $("ctxInfo").textContent = "No phone data loaded.";
 };
 $("settingsBtn").onclick = () => {
+  $("redirectUri").textContent = REDIRECT;
+  $("gClientId").value = state.gClientId || ""; $("spClientId").value = state.spClientId || "";
+  $("ytKey").value = ""; $("ytKey").placeholder = state.ytKey ? "Key saved ✓ (paste to replace)" : "Paste key";
+  $("gStatus").textContent = state.google?.token ? (Date.now() < state.google.exp ? "Connected ✓" : "Expired, tap to reconnect") : "";
+  $("spStatus").textContent = state.spotify?.refresh ? "Connected ✓" : "";
   $("wipe10").checked = store.get("wipe10") === "1";
   $("duressCode").placeholder = store.get("duress") ? "Set ✓ (type to change)" : "Not set";
   $("ctxInfo").textContent = state.phoneContext ?`Phone data loaded ${ago(state.phoneContext.at)}.` : "No phone data loaded.";
   $("localModel").value = state.localModel;
   $("provider").value = state.provider;
   $("bigModel").value = state.bigModel || DEFAULT_MODELS[state.provider];
+  $("baseUrl").value = state.baseUrl || "";
+  syncProvider();
   $("apiKey").value = "";
   $("apiKey").placeholder = state.apiKey ? "Key saved ✓ (paste to replace)" : "Paste key";
   $("settings").classList.remove("hidden");
 };
-$("provider").onchange = () => { $("bigModel").value = DEFAULT_MODELS[$("provider").value]; };
+function syncProvider() {
+  const v = $("provider").value;
+  $("providerNote").textContent = PROVIDER_NOTES[v];
+  $("baseUrlRow").classList.toggle("hidden", v !== "custom");
+}
+$("provider").onchange = () => { $("bigModel").value = DEFAULT_MODELS[$("provider").value]; syncProvider(); };
+function saveConnFields() {
+  state.gClientId = $("gClientId").value.trim();
+  state.spClientId = $("spClientId").value.trim();
+  if ($("ytKey").value.trim()) state.ytKey = $("ytKey").value.trim();
+  $("ytKey").value = "";
+}
 $("settingsDone").onclick = async () => {
+  saveConnFields();
   const modelChanged = $("localModel").value !== state.localModel;
   if ($("provider").value !== state.provider && !$("apiKey").value) state.apiKey = "";
   state.localModel = $("localModel").value;
   state.provider = $("provider").value;
+  state.baseUrl = $("baseUrl").value.trim();
   state.bigModel = $("bigModel").value.trim();
   if ($("apiKey").value.trim()) state.apiKey = $("apiKey").value.trim();
   $("apiKey").value = "";
